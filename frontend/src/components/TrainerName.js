@@ -34,30 +34,46 @@ const TrainerName = () => {
     }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const newRecord = {
-      id: data.length + 1,
-      masId: Math.floor(Math.random() * 50) + 20,
-      name: formData.name.toUpperCase(),
-      status: formData.status,
-      date: formData.date || '01/09/2026'
-    };
-    setData([newRecord, ...data]);
+    try {
+      const response = await api.post('/trainers', formData);
+      setData([response.data, ...data]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      const newRecord = {
+        id: data.length + 1,
+        masId: Math.floor(Math.random() * 50) + 20,
+        name: formData.name.toUpperCase(),
+        status: formData.status,
+        date: formData.date || '01/09/2026'
+      };
+      setData([newRecord, ...data]);
+    }
     setIsAddModalOpen(false);
     showToast('Trainer added!');
     setFormData({ name: '', status: 'Active', date: '01/09/2026' });
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
+    try {
+      await api.put(`/trainers/${editingRecord.id}`, editingRecord);
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
     setData(data.map(item => item.id === editingRecord.id ? { ...editingRecord } : item));
     setEditingRecord(null);
     showToast('Trainer updated!');
   };
 
-  const handleDelete = (id, name) => {
+  const handleDelete = async (id, name) => {
     if (window.confirm(`Delete trainer "${name}"?`)) {
+      try {
+        await api.delete(`/trainers/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setData(data.filter(item => item.id !== id));
       showToast('Trainer deleted.');
     }

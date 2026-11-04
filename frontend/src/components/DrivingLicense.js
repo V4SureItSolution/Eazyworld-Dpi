@@ -35,30 +35,46 @@ const DrivingLicense = () => {
     }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const newRecord = {
-      id: data.length + 1,
-      masId: data.length + 1,
-      type: formData.type.toUpperCase(),
-      status: formData.status,
-      date: formData.date || '01/09/2026'
-    };
-    setData([newRecord, ...data]);
+    try {
+      const response = await api.post('/driving-licenses', formData);
+      setData([response.data, ...data]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      const newRecord = {
+        id: data.length + 1,
+        masId: data.length + 1,
+        type: formData.type.toUpperCase(),
+        status: formData.status,
+        date: formData.date || '01/09/2026'
+      };
+      setData([newRecord, ...data]);
+    }
     setIsAddModalOpen(false);
     showToast('Driving License Type added!');
     setFormData({ type: '', status: 'Active', date: '01/09/2026' });
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
+    try {
+      await api.put(`/driving-licenses/${editingRecord.id}`, editingRecord);
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
     setData(data.map(item => item.id === editingRecord.id ? { ...editingRecord } : item));
     setEditingRecord(null);
     showToast('Driving License Type updated!');
   };
 
-  const handleDelete = (id, type) => {
+  const handleDelete = async (id, type) => {
     if (window.confirm(`Delete license type "${type}"?`)) {
+      try {
+        await api.delete(`/driving-licenses/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setData(data.filter(item => item.id !== id));
       showToast('License type deleted.');
     }

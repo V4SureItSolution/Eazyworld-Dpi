@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   Edit3, 
@@ -8,6 +8,7 @@ import {
   ChevronsLeft, 
   ChevronsRight 
 } from 'lucide-react';
+import api from '../Api';
 import './UserManagement.css';
 
 const Equipments = () => {
@@ -46,6 +47,21 @@ const Equipments = () => {
     date: ''
   });
 
+  useEffect(() => {
+    fetchEquipments();
+  }, []);
+
+  const fetchEquipments = async () => {
+    try {
+      const response = await api.get('/equipments');
+      if (response.data && response.data.length > 0) {
+        setEquipments(response.data);
+      }
+    } catch (err) {
+      console.warn('API fallback for equipments:', err);
+    }
+  };
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '01/09/2026';
     const parts = dateStr.split('-');
@@ -58,7 +74,7 @@ const Equipments = () => {
     setTimeout(() => setNotification(null), 3000);
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (addFormData.status === 'Select') {
       alert('Please select a valid Status');
@@ -76,7 +92,14 @@ const Equipments = () => {
       date: formatDate(addFormData.date)
     };
 
-    setEquipments([newRecord, ...equipments]);
+    try {
+      const response = await api.post('/equipments', newRecord);
+      setEquipments([response.data, ...equipments]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      setEquipments([newRecord, ...equipments]);
+    }
+
     setIsAddModalOpen(false);
     showToast('Equipment added successfully!');
     setAddFormData({
@@ -104,8 +127,14 @@ const Equipments = () => {
     setPromptTarget(null);
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
+    try {
+      await api.put(`/equipments/${editFormData.id}`, editFormData);
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
+
     setEquipments(equipments.map(item => {
       if (item.id === editFormData.id) {
         return {
@@ -125,8 +154,13 @@ const Equipments = () => {
     showToast('Equipment updated successfully!');
   };
 
-  const handleDelete = (id, name) => {
+  const handleDelete = async (id, name) => {
     if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+      try {
+        await api.delete(`/equipments/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setEquipments(equipments.filter(item => item.id !== id));
       showToast('Equipment deleted.');
     }

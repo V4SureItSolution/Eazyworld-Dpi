@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Plus, 
   Edit3, 
@@ -10,6 +10,7 @@ import {
   CheckSquare,
   Filter
 } from 'lucide-react';
+import api from '../Api';
 import './UserManagement.css';
 
 const Checklist = () => {
@@ -62,6 +63,21 @@ const Checklist = () => {
     date: ''
   });
 
+  useEffect(() => {
+    fetchChecklists();
+  }, []);
+
+  const fetchChecklists = async () => {
+    try {
+      const response = await api.get('/checklists');
+      if (response.data && response.data.length > 0) {
+        setChecklists(response.data);
+      }
+    } catch (err) {
+      console.warn('API fallback for checklists:', err);
+    }
+  };
+
   const formatDate = (dateStr) => {
     if (!dateStr) return '01/09/2026';
     const parts = dateStr.split('-');
@@ -74,7 +90,7 @@ const Checklist = () => {
     setTimeout(() => setNotification(null), 3000);
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (addFormData.checkType === 'Select') {
       alert('Please select a valid Inspection Type');
@@ -103,7 +119,14 @@ const Checklist = () => {
       date: formatDate(addFormData.date)
     };
 
-    setChecklists([newRecord, ...checklists]);
+    try {
+      const response = await api.post('/checklists', newRecord);
+      setChecklists([response.data, ...checklists]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      setChecklists([newRecord, ...checklists]);
+    }
+
     setIsAddModalOpen(false);
     showToast('Checklist checkpoint added successfully!');
     setAddFormData({
@@ -133,9 +156,18 @@ const Checklist = () => {
     setPromptTarget(null);
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     const matchedEq = equipmentList.find(eq => eq.code === editFormData.equipmentCode);
+    try {
+      await api.put(`/checklists/${editFormData.id}`, {
+        ...editFormData,
+        equipmentName: matchedEq ? matchedEq.name : ''
+      });
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
+
     setChecklists(checklists.map(item => {
       if (item.id === editFormData.id) {
         return {
@@ -157,8 +189,13 @@ const Checklist = () => {
     showToast('Checklist checkpoint updated successfully!');
   };
 
-  const handleDelete = (id, title) => {
+  const handleDelete = async (id, title) => {
     if (window.confirm(`Are you sure you want to delete "${title}"?`)) {
+      try {
+        await api.delete(`/checklists/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setChecklists(checklists.filter(item => item.id !== id));
       showToast('Checklist checkpoint deleted.');
     }

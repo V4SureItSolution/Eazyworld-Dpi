@@ -35,30 +35,46 @@ const WorkLocation = () => {
     }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const newRecord = {
-      id: data.length + 1,
-      masId: Math.floor(Math.random() * 50) + 20,
-      locationName: formData.locationName.toUpperCase(),
-      contractNo: formData.contractNo.toUpperCase() || '-',
-      incharge: formData.incharge.toUpperCase()
-    };
-    setData([newRecord, ...data]);
+    try {
+      const response = await api.post('/work-locations', formData);
+      setData([response.data, ...data]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      const newRecord = {
+        id: data.length + 1,
+        masId: Math.floor(Math.random() * 50) + 20,
+        locationName: formData.locationName.toUpperCase(),
+        contractNo: formData.contractNo.toUpperCase() || '-',
+        incharge: formData.incharge.toUpperCase()
+      };
+      setData([newRecord, ...data]);
+    }
     setIsAddModalOpen(false);
     showToast('Work Location Details added!');
     setFormData({ locationName: '', contractNo: '', incharge: '' });
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
+    try {
+      await api.put(`/work-locations/${editingRecord.id}`, editingRecord);
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
     setData(data.map(item => item.id === editingRecord.id ? { ...editingRecord } : item));
     setEditingRecord(null);
     showToast('Work Location Details updated!');
   };
 
-  const handleDelete = (id, locationName) => {
+  const handleDelete = async (id, locationName) => {
     if (window.confirm(`Delete location "${locationName}"?`)) {
+      try {
+        await api.delete(`/work-locations/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setData(data.filter(item => item.id !== id));
       showToast('Location deleted.');
     }

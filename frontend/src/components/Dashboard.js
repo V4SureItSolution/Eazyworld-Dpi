@@ -1,34 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Gauge,
-  Users,
-  Layers,
-  ClipboardList,
-  UserCheck,
-  BarChart3,
-  ChevronRight,
-  ChevronDown,
   Menu,
+  ChevronDown,
+  LogOut,
+  Users,
   Handshake,
   Share2,
-  Award,
-  LogOut,
-  Tv,
-  Building2,
-  Factory,
-  User,
-  MapPin,
-  Building,
-  CreditCard,
-  UserPlus,
-  FileEdit,
-  CheckSquare,
-  MessageSquare,
-  Search,
-  RotateCw,
-  Printer,
-  Calendar
+  Award
 } from 'lucide-react';
+import Sidebar from './Sidebar';
 import UserManagement from './UserManagement';
 import TrainingTitle from './TrainingTitle';
 import BatchNo from './BatchNo';
@@ -41,6 +21,7 @@ import DrivingLicense from './DrivingLicense';
 import CandidateRegistration from './CandidateRegistration';
 import Equipments from './Equipments';
 import Checklist from './Checklist';
+import TpiInspection from './TpiInspection';
 import ParticipantFeedback from './ParticipantFeedback';
 import PersonalEvaluations from './PersonalEvaluations';
 import EvaluationForm from './EvaluationForm';
@@ -52,19 +33,45 @@ import BatchReport from './BatchReport';
 import OverallReport from './OverallReport';
 import MonthlyReport from './MonthlyReport';
 import ConsolidatedReport from './ConsolidatedReport';
+import { navigate, MENU_TO_ROUTE, resolveCurrentRoute } from '../router';
 import './Dashboard.css';
 
-const Dashboard = ({ user, onLogout }) => {
+const Dashboard = ({ user, onLogout, currentPath }) => {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [activeMenu, setActiveMenu] = useState('Batch Report');
+  
+  // Resolve initial menu from current URL path
+  const [activeMenu, setActiveMenu] = useState(() => {
+    const initialRoute = resolveCurrentRoute(currentPath || window.location.pathname);
+    return initialRoute?.menu || 'Dashboard';
+  });
 
-  // Accordion toggle states for submenus (expanded by default to match screenshots)
+  // Accordion toggle states for submenus (expanded by default)
   const [masterEntryOpen, setMasterEntryOpen] = useState(true);
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [evaluationOpen, setEvaluationOpen] = useState(true);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [reportsOpen, setReportsOpen] = useState(true);
+
+  // Synchronize activeMenu and expand section when currentPath changes
+  useEffect(() => {
+    const route = resolveCurrentRoute(currentPath || window.location.pathname);
+    if (route && route.menu) {
+      setActiveMenu(route.menu);
+      if (route.section === 'master') setMasterEntryOpen(true);
+      if (route.section === 'registration') setRegistrationOpen(true);
+      if (route.section === 'evaluation') setEvaluationOpen(true);
+      if (route.section === 'documents') setDocumentsOpen(true);
+      if (route.section === 'reports') setReportsOpen(true);
+    }
+  }, [currentPath]);
+
+  // Navigate to corresponding URL route on sidebar menu click
+  const handleMenuClick = (menuName) => {
+    setActiveMenu(menuName);
+    const targetRoute = MENU_TO_ROUTE[menuName] || '/dashboard';
+    navigate(targetRoute);
+  };
 
   // Dynamic logged in user name formatting
   const userName = user?.name || 'RAMA KRISHNAN';
@@ -84,333 +91,26 @@ const Dashboard = ({ user, onLogout }) => {
 
   return (
     <div className="dashboard-container">
-      {/* Left Sidebar */}
-      <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-brand-badge">EW</div>
-          <div className="sidebar-brand-info">
-            <span className="sidebar-brand-title">Eazyworld EHS</span>
-            <span className="sidebar-user-greeting">HI, {uppercaseName}</span>
-          </div>
-        </div>
+      {/* Left Sidebar Component with Separate Isolated Scroll */}
+      <Sidebar
+        user={user}
+        sidebarOpen={sidebarOpen}
+        activeMenu={activeMenu}
+        onMenuClick={handleMenuClick}
+        onLogout={onLogout}
+        masterEntryOpen={masterEntryOpen}
+        setMasterEntryOpen={setMasterEntryOpen}
+        registrationOpen={registrationOpen}
+        setRegistrationOpen={setRegistrationOpen}
+        evaluationOpen={evaluationOpen}
+        setEvaluationOpen={setEvaluationOpen}
+        documentsOpen={documentsOpen}
+        setDocumentsOpen={setDocumentsOpen}
+        reportsOpen={reportsOpen}
+        setReportsOpen={setReportsOpen}
+      />
 
-        <nav className="sidebar-nav">
-          <div
-            className={`nav-item ${activeMenu === 'Dashboard' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('Dashboard')}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><Gauge size={18} /></span>
-              <span>Dashboard</span>
-            </div>
-          </div>
-
-          <div className="nav-section-title">ADMINISTRATION</div>
-          <div
-            className={`nav-item ${activeMenu === 'User Management' ? 'active' : ''}`}
-            onClick={() => setActiveMenu('User Management')}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><Users size={18} /></span>
-              <span>User Management</span>
-            </div>
-          </div>
-
-          <div className="nav-section-title">MANAGE</div>
-
-          {/* Master Entry Parent */}
-          <div
-            className={`nav-item ${activeMenu === 'Master Entry' ? 'active' : ''}`}
-            onClick={() => setMasterEntryOpen(!masterEntryOpen)}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><Layers size={18} /></span>
-              <span>Master Entry</span>
-            </div>
-            {masterEntryOpen ? (
-              <ChevronDown size={16} className="chevron-icon" />
-            ) : (
-              <ChevronRight size={16} className="chevron-icon" />
-            )}
-          </div>
-
-          {/* Master Entry Submenus */}
-          {masterEntryOpen && (
-            <div className="sub-nav-container">
-              <div
-                className={`sub-nav-item ${activeMenu === 'Training Title' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Training Title')}
-              >
-                <span className="nav-icon"><Tv size={16} /></span>
-                <span>Training Title</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Batch No' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Batch No')}
-              >
-                <span className="nav-icon"><Layers size={16} /></span>
-                <span>Batch No</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Organization Details' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Organization Details')}
-              >
-                <span className="nav-icon"><Building2 size={16} /></span>
-                <span>Organization Details</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Company Info' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Company Info')}
-              >
-                <span className="nav-icon"><Factory size={16} /></span>
-                <span>Company Info</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Trainers Name' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Trainers Name')}
-              >
-                <span className="nav-icon"><User size={16} /></span>
-                <span>Trainers Name</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Work Location' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Work Location')}
-              >
-                <span className="nav-icon"><MapPin size={16} /></span>
-                <span>Work Location</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Project Name' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Project Name')}
-              >
-                <span className="nav-icon"><Building size={16} /></span>
-                <span>Project Name</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Driving License' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Driving License')}
-              >
-                <span className="nav-icon"><CreditCard size={16} /></span>
-                <span>Driving License</span>
-              </div>
-            </div>
-          )}
-
-          {/* Registration Parent */}
-          <div
-            className={`nav-item ${activeMenu === 'Registration' ? 'active' : ''}`}
-            onClick={() => setRegistrationOpen(!registrationOpen)}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><ClipboardList size={18} /></span>
-              <span>Registration</span>
-            </div>
-            {registrationOpen ? (
-              <ChevronDown size={16} className="chevron-icon" />
-            ) : (
-              <ChevronRight size={16} className="chevron-icon" />
-            )}
-          </div>
-
-          {/* Registration Submenus */}
-          {registrationOpen && (
-            <div className="sub-nav-container">
-              <div
-                className={`sub-nav-item ${activeMenu === 'Registration List' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Registration List')}
-              >
-                <span className="nav-icon"><UserPlus size={16} /></span>
-                <span>Registration List</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Equipments' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Equipments')}
-              >
-                <span className="nav-icon"><FileEdit size={16} /></span>
-                <span>Equipments</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Checklist' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Checklist')}
-              >
-                <span className="nav-icon"><CheckSquare size={16} /></span>
-                <span>Checklist</span>
-              </div>
-            </div>
-          )}
-
-          {/* EVALUATION Section */}
-          <div className="nav-section-title">EVALUATION</div>
-
-          {/* Evaluation Parent */}
-          <div
-            className={`nav-item ${activeMenu === 'Evaluation' ? 'active' : ''}`}
-            onClick={() => setEvaluationOpen(!evaluationOpen)}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><UserCheck size={18} /></span>
-              <span>Evaluation</span>
-            </div>
-            {evaluationOpen ? (
-              <ChevronDown size={16} className="chevron-icon" />
-            ) : (
-              <ChevronRight size={16} className="chevron-icon" />
-            )}
-          </div>
-
-          {/* Evaluation Submenus */}
-          {evaluationOpen && (
-            <div className="sub-nav-container">
-              <div
-                className={`sub-nav-item ${activeMenu === 'Participant Feedback' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Participant Feedback')}
-              >
-                <span className="nav-icon"><MessageSquare size={16} /></span>
-                <span>Participant Feedback</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Personal Evaluations' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Personal Evaluations')}
-              >
-                <span className="nav-icon"><UserCheck size={16} /></span>
-                <span>Personal Evaluations</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Evaluation Form' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Evaluation Form')}
-              >
-                <span className="nav-icon"><ClipboardList size={16} /></span>
-                <span>Evaluation Form</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'View Evaluation' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('View Evaluation')}
-              >
-                <span className="nav-icon"><Search size={16} /></span>
-                <span>View Evaluation</span>
-              </div>
-            </div>
-          )}
-
-          {/* DOCUMENTS Section */}
-          <div className="nav-section-title">DOCUMENTS</div>
-
-          {/* Documents Parent */}
-          <div
-            className={`nav-item ${activeMenu === 'Documents' ? 'active' : ''}`}
-            onClick={() => setDocumentsOpen(!documentsOpen)}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><Award size={18} /></span>
-              <span>Documents</span>
-            </div>
-            {documentsOpen ? (
-              <ChevronDown size={16} className="chevron-icon" />
-            ) : (
-              <ChevronRight size={16} className="chevron-icon" />
-            )}
-          </div>
-
-          {/* Documents Submenus */}
-          {documentsOpen && (
-            <div className="sub-nav-container">
-              <div
-                className={`sub-nav-item ${activeMenu === 'Certificate Print' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Certificate Print')}
-              >
-                <span className="nav-icon"><Award size={16} /></span>
-                <span>Certificate Print</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Renewal' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Renewal')}
-              >
-                <span className="nav-icon"><RotateCw size={16} /></span>
-                <span>Renewal</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Attendance Sheet' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Attendance Sheet')}
-              >
-                <span className="nav-icon"><Printer size={16} /></span>
-                <span>Attendance Sheet</span>
-              </div>
-            </div>
-          )}
-
-          {/* REPORTS Section */}
-          <div className="nav-section-title">REPORTS</div>
-
-          {/* Reports Parent */}
-          <div
-            className={`nav-item ${activeMenu === 'Reports' ? 'active' : ''}`}
-            onClick={() => setReportsOpen(!reportsOpen)}
-          >
-            <div className="nav-item-left">
-              <span className="nav-icon"><BarChart3 size={18} /></span>
-              <span>Reports</span>
-            </div>
-            {reportsOpen ? (
-              <ChevronDown size={16} className="chevron-icon" />
-            ) : (
-              <ChevronRight size={16} className="chevron-icon" />
-            )}
-          </div>
-
-          {/* Reports Submenus */}
-          {reportsOpen && (
-            <div className="sub-nav-container">
-              <div
-                className={`sub-nav-item ${activeMenu === 'Batch Report' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Batch Report')}
-              >
-                <span className="nav-icon"><Users size={16} /></span>
-                <span>Batch Report</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Overall Report' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Overall Report')}
-              >
-                <span className="nav-icon"><ClipboardList size={16} /></span>
-                <span>Overall Report</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Monthly Report' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Monthly Report')}
-              >
-                <span className="nav-icon"><Calendar size={16} /></span>
-                <span>Monthly Report</span>
-              </div>
-
-              <div
-                className={`sub-nav-item ${activeMenu === 'Consolidated Report' ? 'active' : ''}`}
-                onClick={() => setActiveMenu('Consolidated Report')}
-              >
-                <span className="nav-icon"><Layers size={16} /></span>
-                <span>Consolidated Report</span>
-              </div>
-            </div>
-          )}
-        </nav>
-      </aside>
-
-      {/* Main Wrapper */}
+      {/* Main Content Wrapper */}
       <div className="main-wrapper">
         {/* Top Header Bar */}
         <header className="top-header">
@@ -422,7 +122,20 @@ const Dashboard = ({ user, onLogout }) => {
             >
               <Menu size={20} />
             </button>
-            <span className="top-breadcrumb">Home</span>
+            <span 
+              className="top-breadcrumb" 
+              style={{ cursor: 'pointer' }}
+              onClick={() => handleMenuClick('Dashboard')}
+              title="Go to Dashboard Overview"
+            >
+              Home
+            </span>
+            {activeMenu !== 'Dashboard' && (
+              <span className="top-breadcrumb-sub" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginLeft: '6px', color: '#64748b', fontSize: '13px' }}>
+                <span>/</span>
+                <span style={{ color: '#0f172a', fontWeight: 600 }}>{activeMenu}</span>
+              </span>
+            )}
           </div>
 
           <div className="top-company-title">
@@ -478,6 +191,8 @@ const Dashboard = ({ user, onLogout }) => {
           <Equipments />
         ) : activeMenu === 'Checklist' ? (
           <Checklist />
+        ) : activeMenu === 'TPI Inspection' ? (
+          <TpiInspection />
         ) : activeMenu === 'Participant Feedback' ? (
           <ParticipantFeedback />
         ) : activeMenu === 'Personal Evaluations' ? (

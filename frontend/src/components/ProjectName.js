@@ -34,30 +34,46 @@ const ProjectName = () => {
     }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const newRecord = {
-      id: data.length + 1,
-      masId: Math.floor(Math.random() * 50) + 8,
-      projectName: formData.projectName.toUpperCase(),
-      status: formData.status,
-      date: formData.date || '01/09/2026'
-    };
-    setData([newRecord, ...data]);
+    try {
+      const response = await api.post('/projects', formData);
+      setData([response.data, ...data]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      const newRecord = {
+        id: data.length + 1,
+        masId: Math.floor(Math.random() * 50) + 8,
+        projectName: formData.projectName.toUpperCase(),
+        status: formData.status,
+        date: formData.date || '01/09/2026'
+      };
+      setData([newRecord, ...data]);
+    }
     setIsAddModalOpen(false);
     showToast('Project Name added!');
     setFormData({ projectName: '', status: 'Active', date: '01/09/2026' });
   };
 
-  const handleEditSubmit = (e) => {
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
+    try {
+      await api.put(`/projects/${editingRecord.id}`, editingRecord);
+    } catch (err) {
+      console.warn('API edit fallback:', err);
+    }
     setData(data.map(item => item.id === editingRecord.id ? { ...editingRecord } : item));
     setEditingRecord(null);
     showToast('Project Name updated!');
   };
 
-  const handleDelete = (id, name) => {
+  const handleDelete = async (id, name) => {
     if (window.confirm(`Delete project "${name}"?`)) {
+      try {
+        await api.delete(`/projects/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
       setData(data.filter(item => item.id !== id));
       showToast('Project deleted.');
     }

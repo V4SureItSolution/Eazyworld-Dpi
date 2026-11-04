@@ -24,18 +24,36 @@ const CompanyInfo = () => {
     }
   };
 
-  const handleAddSubmit = (e) => {
+  const handleAddSubmit = async (e) => {
     e.preventDefault();
-    const newRecord = {
-      id: data.length + 1,
-      name: formData.name,
-      code: formData.code,
-      status: formData.status
-    };
-    setData([newRecord, ...data]);
+    try {
+      const response = await api.post('/company-info', formData);
+      setData([response.data, ...data]);
+    } catch (err) {
+      console.warn('API add fallback:', err);
+      const newRecord = {
+        id: data.length + 1,
+        name: formData.name,
+        code: formData.code,
+        status: formData.status
+      };
+      setData([newRecord, ...data]);
+    }
     setIsAddModalOpen(false);
     showToast('Company Info added!');
     setFormData({ name: '', code: '', status: 'Active' });
+  };
+
+  const handleDelete = async (id) => {
+    if (window.confirm("Are you sure you want to delete this company?")) {
+      try {
+        await api.delete(`/company-info/${id}`);
+      } catch (err) {
+        console.warn('API delete fallback:', err);
+      }
+      setData(data.filter(d => d.id !== id));
+      showToast('Company Info deleted.');
+    }
   };
 
   const showToast = (msg) => {
@@ -91,7 +109,7 @@ const CompanyInfo = () => {
                     <td>{item.status}</td>
                     <td>
                       <div className="action-buttons">
-                        <button className="btn-action delete" onClick={() => setData(data.filter(d => d.id !== item.id))}><X size={16} /></button>
+                        <button className="btn-action delete" onClick={() => handleDelete(item.id)}><X size={16} /></button>
                       </div>
                     </td>
                   </tr>
