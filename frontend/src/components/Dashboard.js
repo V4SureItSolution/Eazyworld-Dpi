@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import Sidebar from './Sidebar';
 import UserManagement from './UserManagement';
-import TrainingTitle from './TrainingTitle';
 import BatchNo from './BatchNo';
 import OrganizationDetails from './OrganizationDetails';
 import CompanyInfo from './CompanyInfo';
@@ -20,12 +19,7 @@ import ProjectName from './ProjectName';
 import DrivingLicense from './DrivingLicense';
 import CandidateRegistration from './CandidateRegistration';
 import Equipments from './Equipments';
-import Checklist from './Checklist';
 import TpiInspection from './TpiInspection';
-import ParticipantFeedback from './ParticipantFeedback';
-import PersonalEvaluations from './PersonalEvaluations';
-import EvaluationForm from './EvaluationForm';
-import ViewEvaluation from './ViewEvaluation';
 import CertificatePrint from './CertificatePrint';
 import Renewal from './Renewal';
 import AttendanceSheet from './AttendanceSheet';
@@ -49,7 +43,6 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
   // Accordion toggle states for submenus (expanded by default)
   const [masterEntryOpen, setMasterEntryOpen] = useState(true);
   const [registrationOpen, setRegistrationOpen] = useState(true);
-  const [evaluationOpen, setEvaluationOpen] = useState(true);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [reportsOpen, setReportsOpen] = useState(true);
 
@@ -60,7 +53,6 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
       setActiveMenu(route.menu);
       if (route.section === 'master') setMasterEntryOpen(true);
       if (route.section === 'registration') setRegistrationOpen(true);
-      if (route.section === 'evaluation') setEvaluationOpen(true);
       if (route.section === 'documents') setDocumentsOpen(true);
       if (route.section === 'reports') setReportsOpen(true);
     }
@@ -102,8 +94,6 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
         setMasterEntryOpen={setMasterEntryOpen}
         registrationOpen={registrationOpen}
         setRegistrationOpen={setRegistrationOpen}
-        evaluationOpen={evaluationOpen}
-        setEvaluationOpen={setEvaluationOpen}
         documentsOpen={documentsOpen}
         setDocumentsOpen={setDocumentsOpen}
         reportsOpen={reportsOpen}
@@ -169,15 +159,13 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
         {/* Content Area */}
         {activeMenu === 'User Management' ? (
           <UserManagement />
-        ) : activeMenu === 'Training Title' ? (
-          <TrainingTitle />
         ) : activeMenu === 'Batch No' ? (
           <BatchNo />
         ) : activeMenu === 'Organization Details' ? (
           <OrganizationDetails />
         ) : activeMenu === 'Company Info' ? (
           <CompanyInfo />
-        ) : activeMenu === 'Trainers Name' ? (
+        ) : (activeMenu === 'Competent Person' || activeMenu === 'Trainers Name') ? (
           <TrainerName />
         ) : activeMenu === 'Work Location' ? (
           <WorkLocation />
@@ -190,22 +178,12 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
         ) : activeMenu === 'Equipments' ? (
           <Equipments />
         ) : activeMenu === 'Checklist' ? (
-          <Checklist />
-        ) : activeMenu === 'TPI Inspection' ? (
           <TpiInspection />
-        ) : activeMenu === 'Participant Feedback' ? (
-          <ParticipantFeedback />
-        ) : activeMenu === 'Personal Evaluations' ? (
-          <PersonalEvaluations />
-        ) : activeMenu === 'Evaluation Form' ? (
-          <EvaluationForm />
-        ) : activeMenu === 'View Evaluation' ? (
-          <ViewEvaluation />
         ) : activeMenu === 'Certificate Print' ? (
           <CertificatePrint />
         ) : activeMenu === 'Renewal' ? (
           <Renewal />
-        ) : activeMenu === 'Attendance Sheet' ? (
+        ) : (activeMenu === 'Inspection Sheet' || activeMenu === 'Attendance Sheet') ? (
           <AttendanceSheet />
         ) : activeMenu === 'Batch Report' ? (
           <BatchReport />

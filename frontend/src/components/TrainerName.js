@@ -51,7 +51,7 @@ const TrainerName = () => {
       setData([newRecord, ...data]);
     }
     setIsAddModalOpen(false);
-    showToast('Trainer added!');
+    showToast('Competent person added!');
     setFormData({ name: '', status: 'Active', date: '01/09/2026' });
   };
 
@@ -64,18 +64,18 @@ const TrainerName = () => {
     }
     setData(data.map(item => item.id === editingRecord.id ? { ...editingRecord } : item));
     setEditingRecord(null);
-    showToast('Trainer updated!');
+    showToast('Competent person updated!');
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Delete trainer "${name}"?`)) {
+    if (window.confirm(`Delete competent person "${name}"?`)) {
       try {
         await api.delete(`/trainers/${id}`);
       } catch (err) {
         console.warn('API delete fallback:', err);
       }
       setData(data.filter(item => item.id !== id));
-      showToast('Trainer deleted.');
+      showToast('Competent person deleted.');
     }
   };
 
@@ -92,9 +92,9 @@ const TrainerName = () => {
   return (
     <div className="user-management-container">
       <div className="um-header-row">
-        <h1 className="um-title">Trainer Name</h1>
+        <h1 className="um-title">Competent Person</h1>
         <div className="um-header-right">
-          <div className="um-breadcrumb">Home / <span>Trainer Name</span></div>
+          <div className="um-breadcrumb">Home / <span>Competent Person</span></div>
           <button className="btn-add-new" onClick={() => setIsAddModalOpen(true)}>
             <Plus size={18} /><span>Add New</span>
           </button>
@@ -109,7 +109,7 @@ const TrainerName = () => {
 
       <div className="um-card">
         <div className="um-search-container">
-          <input type="text" className="search-input" placeholder="Search..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          <input type="text" className="search-input" placeholder="Search competent person..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
         </div>
 
         <div className="table-responsive">
@@ -118,8 +118,8 @@ const TrainerName = () => {
               <tr>
                 <th>NO</th>
                 <th>MAS ID</th>
-                <th>TRAINER NAME</th>
-                <th>TRAINER STATUS</th>
+                <th>COMPETENT PERSON NAME</th>
+                <th>STATUS</th>
                 <th>POST ON DATE</th>
                 <th>ACTIONS</th>
               </tr>
@@ -160,14 +160,14 @@ const TrainerName = () => {
         <div className="modal-overlay">
           <div className="modal-container">
             <div className="modal-header green">
-              <h3 className="modal-title">Add Trainer Name</h3>
+              <h3 className="modal-title">Add Competent Person</h3>
               <button className="modal-close-btn" onClick={() => setIsAddModalOpen(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleAddSubmit}>
               <div className="modal-body">
                 <div className="modal-form-grid">
-                  <div className="form-field"><label className="field-label">Trainer Name</label><input type="text" className="field-input" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} /></div>
-                  <div className="form-field"><label className="field-label">Trainer Status</label><select className="field-select" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+                  <div className="form-field"><label className="field-label">Competent Person Name</label><input type="text" className="field-input" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} /></div>
+                  <div className="form-field"><label className="field-label">Status</label><select className="field-select" value={formData.status} onChange={(e) => setFormData({...formData, status: e.target.value})}><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
                   <div className="form-field full-width"><label className="field-label">Post On Date</label><input type="text" className="field-input" value={formData.date} onChange={(e) => setFormData({...formData, date: e.target.value})} /></div>
                 </div>
               </div>
@@ -184,14 +184,14 @@ const TrainerName = () => {
         <div className="modal-overlay">
           <div className="modal-container">
             <div className="modal-header purple">
-              <h3 className="modal-title">Edit Trainer Name</h3>
+              <h3 className="modal-title">Edit Competent Person</h3>
               <button className="modal-close-btn" onClick={() => setEditingRecord(null)}><X size={20} /></button>
             </div>
             <form onSubmit={handleEditSubmit}>
               <div className="modal-body">
                 <div className="modal-form-grid">
-                  <div className="form-field"><label className="field-label">Trainer Name</label><input type="text" className="field-input" required value={editingRecord.name} onChange={(e) => setEditingRecord({...editingRecord, name: e.target.value})} /></div>
-                  <div className="form-field"><label className="field-label">Trainer Status</label><select className="field-select" value={editingRecord.status} onChange={(e) => setEditingRecord({...editingRecord, status: e.target.value})}><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
+                  <div className="form-field"><label className="field-label">Competent Person Name</label><input type="text" className="field-input" required value={editingRecord.name} onChange={(e) => setEditingRecord({...editingRecord, name: e.target.value})} /></div>
+                  <div className="form-field"><label className="field-label">Status</label><select className="field-select" value={editingRecord.status} onChange={(e) => setEditingRecord({...editingRecord, status: e.target.value})}><option value="Active">Active</option><option value="Inactive">Inactive</option></select></div>
                   <div className="form-field full-width"><label className="field-label">Post On Date</label><input type="text" className="field-input" value={editingRecord.date} onChange={(e) => setEditingRecord({...editingRecord, date: e.target.value})} /></div>
                 </div>
               </div>

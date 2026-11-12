@@ -245,17 +245,19 @@
 .tpi-check-table th {
   background-color: #1e293b;
   color: #ffffff;
-  padding: 0.75rem 1rem;
-  font-weight: 600;
-  font-size: 0.8rem;
-  letter-spacing: 0.03em;
+  padding: 0.85rem 1rem;
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .tpi-check-table td {
-  padding: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
+  white-space: nowrap;
 }
 
 .tpi-check-table tr:hover {
@@ -730,34 +732,159 @@
 
 /* Print Media Rules */
 @media print {
-  body * {
-    visibility: hidden;
-  }
-  .tpi-print-viewport,
-  .tpi-print-viewport * {
-    visibility: visible;
-  }
-  .tpi-print-viewport {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    background: transparent;
-  }
-  .tpi-print-toolbar {
+  /* Hide non-printable navigation, sidebar, toolbars, and search filters */
+  .sidebar,
+  .top-header,
+  .dashboard-footer,
+  .tpi-print-toolbar,
+  .tpi-header-row > div:last-child,
+  .report-actions,
+  .report-filter-card,
+  .tpi-filter-box,
+  .um-search-container,
+  .tpi-input,
+  .search-input,
+  .report-search-input,
+  .table-pagination,
+  .btn-add-new,
+  .btn-report-action,
+  .tpi-btn,
+  .btn-action,
+  .action-buttons,
+  .tpi-badge-doc,
+  .tpi-check-table th:last-child,
+  .tpi-check-table td:last-child,
+  .um-table th:last-child,
+  .um-table td:last-child {
     display: none !important;
   }
-  .tpi-page-sheet {
-    box-shadow: none;
-    margin: 0;
-    padding: 8mm 10mm;
-    width: 100%;
-    min-height: auto;
+
+  /* Reset layout constraints so pages print across multiple pages without clipping */
+  html, body, #root, .app-layout, .dashboard-container, .main-wrapper, .dashboard-main,
+  .tpi-container, .user-management-container, .report-page-container {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    position: static !important;
   }
+
+  /* ----------------------------------------------------------------------------
+     CASE 1: 1:1 CONTROLLED ISO CERTIFICATE PRINT PREVIEW
+     (Active when modal is open and body has .tpi-print-mode)
+     ---------------------------------------------------------------------------- */
+  body.tpi-print-mode * {
+    visibility: hidden;
+  }
+
+  body.tpi-print-mode .tpi-print-viewport,
+  body.tpi-print-mode .tpi-print-viewport * {
+    visibility: visible;
+  }
+
+  body.tpi-print-mode .tpi-print-viewport {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+  }
+
+  body.tpi-print-mode .tpi-print-toolbar {
+    display: none !important;
+  }
+
+  body.tpi-print-mode .tpi-page-sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 8mm 10mm !important;
+    width: 100% !important;
+    min-height: auto !important;
+    border: none !important;
+  }
+
+  /* ----------------------------------------------------------------------------
+     CASE 2: REPORT TABLES & INSPECTION SHEETS
+     (Active during normal page printing e.g. Batch, Overall, Monthly, Consolidated)
+     ---------------------------------------------------------------------------- */
+  body:not(.tpi-print-mode) .tpi-card,
+  body:not(.tpi-print-mode) .um-card {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    margin-bottom: 1.5rem !important;
+    page-break-inside: avoid;
+    overflow: visible !important;
+    width: 100% !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-card-header {
+    background: #f8fafc !important;
+    border-bottom: 2px solid #1e293b !important;
+    padding: 0.75rem 1rem !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-title {
+    font-size: 1.3rem !important;
+    color: #0f172a !important;
+    margin-bottom: 0.25rem !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-subtitle {
+    font-size: 0.8rem !important;
+    color: #475569 !important;
+    margin-bottom: 0.75rem !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-check-table,
+  body:not(.tpi-print-mode) .um-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-check-table th,
+  body:not(.tpi-print-mode) .um-table th {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    border: 1px solid #334155 !important;
+    font-size: 8pt !important;
+    font-weight: 700 !important;
+    padding: 6px 8px !important;
+    white-space: nowrap !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-check-table td,
+  body:not(.tpi-print-mode) .um-table td {
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    font-size: 8pt !important;
+    padding: 6px 8px !important;
+  }
+
+  body:not(.tpi-print-mode) .tpi-res-btn,
+  body:not(.tpi-print-mode) .badge-status {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    border: 1px solid currentColor !important;
+    font-size: 7pt !important;
+    padding: 2px 6px !important;
+  }
+
+  body:not(.tpi-print-mode) tr {
+    page-break-inside: avoid;
+  }
+
   @page {
-    size: A4 portrait;
-    margin: 6mm;
+    size: auto;
+    margin: 8mm;
   }
 }

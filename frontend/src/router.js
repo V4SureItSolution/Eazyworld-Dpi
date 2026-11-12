@@ -10,11 +10,11 @@ export const ROUTE_CONFIG = {
   "/user-management": { menu: "User Management", title: "User Management", section: null },
 
   // Master Entry Section
-  "/training-title": { menu: "Training Title", title: "Training Title", section: "master" },
   "/batch-no": { menu: "Batch No", title: "Batch No", section: "master" },
   "/organization-details": { menu: "Organization Details", title: "Organization Details", section: "master" },
   "/company-info": { menu: "Company Info", title: "Company Info", section: "master" },
-  "/trainers-name": { menu: "Trainers Name", title: "Trainers Name", section: "master" },
+  "/competent-person": { menu: "Competent Person", title: "Competent Person", section: "master" },
+  "/trainers-name": { menu: "Competent Person", title: "Competent Person", section: "master" },
   "/work-location": { menu: "Work Location", title: "Work Location", section: "master" },
   "/project-name": { menu: "Project Name", title: "Project Name", section: "master" },
   "/driving-license": { menu: "Driving License", title: "Driving License", section: "master" },
@@ -22,19 +22,13 @@ export const ROUTE_CONFIG = {
   // Registration Section
   "/registration-list": { menu: "Registration List", title: "Candidate Registration", section: "registration" },
   "/equipments": { menu: "Equipments", title: "Equipments", section: "registration" },
-  "/checklist": { menu: "Checklist", title: "Checklist Master", section: "registration" },
-  "/tpi-inspection": { menu: "TPI Inspection", title: "TPI Safety Inspections", section: "registration" },
-
-  // Evaluation Section
-  "/participant-feedback": { menu: "Participant Feedback", title: "Participant Feedback", section: "evaluation" },
-  "/personal-evaluations": { menu: "Personal Evaluations", title: "Personal Interaction Evaluation", section: "evaluation" },
-  "/evaluation-form": { menu: "Evaluation Form", title: "Practical Evaluation Form", section: "evaluation" },
-  "/view-evaluation": { menu: "View Evaluation", title: "View Evaluations", section: "evaluation" },
+  "/checklist": { menu: "Checklist", title: "Checklist", section: "registration" },
 
   // Documents Section
   "/certificate-print": { menu: "Certificate Print", title: "Certificate Print", section: "documents" },
   "/renewal": { menu: "Renewal", title: "Asset & Personnel Renewal", section: "documents" },
-  "/attendance-sheet": { menu: "Attendance Sheet", title: "Training Attendance Sheet", section: "documents" },
+  "/inspection-sheet": { menu: "Inspection Sheet", title: "Inspection Sheet", section: "documents" },
+  "/attendance-sheet": { menu: "Inspection Sheet", title: "Inspection Sheet", section: "documents" },
 
   // Reports Section
   "/batch-report": { menu: "Batch Report", title: "Batch Performance Report", section: "reports" },
@@ -78,6 +72,11 @@ export const resolveCurrentRoute = (pathname) => {
   // Base /dashboard
   if (normalized === "/dashboard") {
     return { ...ROUTE_CONFIG["/dashboard"], path: "/dashboard" };
+  }
+
+  // Legacy /tpi-inspection URL -> maps to Checklist
+  if (normalized === "/tpi-inspection" || normalized === "/dashboard/tpi-inspection") {
+    return { ...ROUTE_CONFIG["/checklist"], path: "/checklist" };
   }
 
   return null;

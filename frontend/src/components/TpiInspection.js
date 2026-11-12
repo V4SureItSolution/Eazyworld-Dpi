@@ -264,7 +264,7 @@ const TpiInspection = () => {
         );
       } else {
         const res = await api.post('/tpi/inspections', formData);
-        showToast('New TPI Inspection created successfully!');
+        showToast('New Checklist created successfully!');
         setInspections((prev) => [res.data.inspection, ...prev]);
       }
       setIsFormModalOpen(false);
@@ -293,6 +293,17 @@ const TpiInspection = () => {
     setPrintInspection(inspection);
     setIsPrintModalOpen(true);
   };
+
+  useEffect(() => {
+    if (isPrintModalOpen) {
+      document.body.classList.add('tpi-print-mode');
+    } else {
+      document.body.classList.remove('tpi-print-mode');
+    }
+    return () => {
+      document.body.classList.remove('tpi-print-mode');
+    };
+  }, [isPrintModalOpen]);
 
   // Filtered Inspections List
   const filteredInspections = useMemo(() => {
@@ -335,14 +346,14 @@ const TpiInspection = () => {
       {/* Header & Quick Action Row */}
       <div className="tpi-header-row">
         <div>
-          <h1 className="tpi-title">TPI Safety Inspections</h1>
+          <h1 className="tpi-title">Checklist</h1>
           <p className="tpi-subtitle">
-            Perform, record, and generate 1:1 certified Third Party Inspection reports across all {templateList.length || 52} equipment categories
+            Perform, record, and generate 1:1 certified equipment safety checklists across all {templateList.length || 52} equipment categories
           </p>
         </div>
         <button className="tpi-btn tpi-btn-primary" onClick={handleOpenCreateModal}>
           <Plus size={18} />
-          <span>New TPI Inspection</span>
+          <span>New Checklist</span>
         </button>
       </div>
 
@@ -451,13 +462,13 @@ const TpiInspection = () => {
               {loading ? (
                 <tr>
                   <td colSpan="9" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
-                    Loading TPI inspection records...
+                    Loading checklist records...
                   </td>
                 </tr>
               ) : filteredInspections.length === 0 ? (
                 <tr>
                   <td colSpan="9" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
-                    No inspection records found matching your filters. Click <strong>"New TPI Inspection"</strong> to create one.
+                    No checklist records found matching your filters. Click <strong>"New Checklist"</strong> to create one.
                   </td>
                 </tr>
               ) : (
@@ -545,7 +556,7 @@ const TpiInspection = () => {
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                 <CheckSquare size={22} color="#ffffff" />
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>
-                  {isEditing ? 'Edit Inspection Record' : 'Perform New TPI Safety Inspection'}
+                  {isEditing ? 'Edit Checklist Record' : 'Create New Checklist'}
                 </h3>
               </div>
               <button

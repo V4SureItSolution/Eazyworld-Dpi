@@ -1,10 +1,10 @@
 from flask import jsonify, request
 from app.extensions import db
-from app.models import Equipment, Checklist
+from app.models import Equipment
 from . import main
 
 # ==============================================================================
-# EQUIPMENTS & CHECKLISTS
+# EQUIPMENTS
 # ==============================================================================
 @main.route("/api/equipments", methods=["GET"])
 def get_equipments():
@@ -62,58 +62,4 @@ def delete_equipment(id):
     db.session.delete(record)
     db.session.commit()
     return jsonify({"message": "Equipment deleted"}), 200
-
-@main.route("/api/checklists", methods=["GET"])
-def get_checklists():
-    eq_code = request.args.get("equipmentCode")
-    if eq_code and eq_code != "ALL":
-        records = Checklist.query.filter_by(equipmentCode=eq_code).order_by(Checklist.id.asc()).all()
-    else:
-        records = Checklist.query.order_by(Checklist.id.asc()).all()
-    return jsonify([r.to_dict() for r in records]), 200
-
-@main.route("/api/checklists", methods=["POST"])
-def add_checklist():
-    data = request.get_json() or {}
-    checkpoint_title = (data.get("checkpointTitle") or "").strip()
-    equipment_code = (data.get("equipmentCode") or "").strip().upper()
-    if not checkpoint_title or not equipment_code:
-        return jsonify({"error": "Checkpoint Title and Equipment Code are required"}), 400
-
-    next_mas_id = (db.session.query(db.func.max(Checklist.masId)).scalar() or 100) + 1
-    record = Checklist(
-        masId=next_mas_id,
-        equipmentCode=equipment_code,
-        equipmentName=data.get("equipmentName", ""),
-        checkpointTitle=checkpoint_title,
-        checkType=data.get("checkType", "Visual & Functional"),
-        inspectionCriteria=data.get("inspectionCriteria", ""),
-        severity=data.get("severity", "Critical"),
-        status=data.get("status", "Active"),
-        date=data.get("date", "01/09/2026")
-    )
-    db.session.add(record)
-    db.session.commit()
-    return jsonify(record.to_dict()), 201
-
-@main.route("/api/checklists/<int:id>", methods=["PUT"])
-def update_checklist(id):
-    record = Checklist.query.get(id)
-    if not record:
-        return jsonify({"error": "Checklist not found"}), 404
-    data = request.get_json() or {}
-    for key, val in data.items():
-        if hasattr(record, key) and key != "id":
-            setattr(record, key, val)
-    db.session.commit()
-    return jsonify(record.to_dict()), 200
-
-@main.route("/api/checklists/<int:id>", methods=["DELETE"])
-def delete_checklist(id):
-    record = Checklist.query.get(id)
-    if not record:
-        return jsonify({"error": "Checklist not found"}), 404
-    db.session.delete(record)
-    db.session.commit()
-    return jsonify({"message": "Checklist deleted"}), 200
 

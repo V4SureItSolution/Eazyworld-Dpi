@@ -1,24 +1,58 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Filter, Eye, RotateCw, Printer } from 'lucide-react';
+import api from '../Api';
 import './UserManagement.css';
-import './EvaluationForm.css';
 
 const AttendanceSheet = () => {
-  const [selectedBatch, setSelectedBatch] = useState('Select a batch number');
+  const [batches, setBatches] = useState([]);
+  const [selectedBatch, setSelectedBatch] = useState('ALL');
   const [candidates, setCandidates] = useState([]);
   const [notification, setNotification] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadBatches = useCallback(async () => {
+    try {
+      const res = await api.get('/batch-nos');
+      if (Array.isArray(res.data)) {
+        setBatches(res.data);
+      }
+    } catch (err) {
+      console.warn('Could not load batches:', err);
+    }
+  }, []);
+
+  const loadCandidates = useCallback(async (batch) => {
+    setLoading(true);
+    try {
+      const params = batch && batch !== 'ALL' ? { batchNo: batch } : {};
+      const res = await api.get('/candidates', { params });
+      if (Array.isArray(res.data)) {
+        setCandidates(res.data);
+      }
+    } catch (err) {
+      console.warn('Could not load candidates:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadBatches();
+    loadCandidates('ALL');
+  }, [loadBatches, loadCandidates]);
 
   const handleReset = () => {
-    setSelectedBatch('Select a batch number');
-    setCandidates([]);
+    setSelectedBatch('ALL');
+    loadCandidates('ALL');
   };
 
   const handleView = () => {
-    if (selectedBatch === 'Select a batch number') {
-      alert('Please select a valid batch number');
-      return;
-    }
-    setNotification(`Loaded attendance sheet candidates for batch: ${selectedBatch}`);
+    loadCandidates(selectedBatch);
+    setNotification(
+      selectedBatch === 'ALL'
+        ? 'Loaded inspection sheet for all active candidates'
+        : `Loaded inspection sheet candidates for batch: ${selectedBatch}`
+    );
     setTimeout(() => setNotification(null), 3000);
   };
 
@@ -30,14 +64,14 @@ const AttendanceSheet = () => {
     <div className="user-management-container">
       {/* Header Row */}
       <div className="um-header-row">
-        <h1 className="um-title">Training Attendance Sheet</h1>
+        <h1 className="um-title">Inspection Sheet</h1>
         <div className="um-header-right">
           <div className="um-breadcrumb">
-            Home / <span>Training Attendance Sheet</span>
+            Home / <span>Inspection Sheet</span>
           </div>
           <button className="btn-add-new" onClick={handlePrintSheet}>
             <Printer size={18} />
-            <span>Print Attendance Sheet</span>
+            <span>Print Inspection Sheet</span>
           </button>
         </div>
       </div>
@@ -85,20 +119,22 @@ const AttendanceSheet = () => {
               value={selectedBatch}
               onChange={(e) => setSelectedBatch(e.target.value)}
             >
-              <option value="Select a batch number">Select a batch number</option>
-              <option value="10845/745">10845/745</option>
-              <option value="10844/745">10844/745</option>
-              <option value="10843/744">10843/744</option>
-              <option value="10842/743">10842/743</option>
+              <option value="ALL">All Batches</option>
+              {batches.map((b) => (
+                <option key={b.id || b.batchNo} value={b.batchNo}>
+                  {b.batchNo} {b.city ? `(${b.city})` : ''}
+                </option>
+              ))}
             </select>
             <button 
               type="button" 
               className="btn-modal-submit purple"
               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.65rem 1.25rem' }}
               onClick={handleView}
+              disabled={loading}
             >
               <Eye size={16} />
-              <span>View</span>
+              <span>{loading ? 'Loading...' : 'View'}</span>
             </button>
             <button 
               type="button" 
@@ -114,7 +150,17 @@ const AttendanceSheet = () => {
       </div>
 
       {/* Card 2: Document Printable Sheet */}
-      <div className="eval-form-card" style={{ padding: '2.5rem 3rem' }}>
+      <div
+        className="um-card"
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '12px',
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.05)',
+          padding: '2.5rem 3rem',
+          marginBottom: '2rem'
+        }}
+      >
         {/* Company Title & Logo Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2rem' }}>
           <div>
@@ -131,25 +177,25 @@ const AttendanceSheet = () => {
               <circle cx="50" cy="50" r="40" fill="#0284c7" />
               <ellipse cx="50" cy="50" rx="38" ry="14" fill="none" stroke="#ffffff" strokeWidth="2" />
               <ellipse cx="50" cy="50" rx="14" ry="38" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <text x="50" y="58" textAnchor="middle" fill="#ffffff" fontSize="22" fontWeight="bold" fontFamily="sans-serif">Ewe</text>
+              <text x="50" y="58" textAnchor="middle" fill="#ffffff" fontSize="22" fontWeight="bold" fontFamily="sans-serif">EW</text>
             </svg>
           </div>
         </div>
 
-        {/* Attendance Sheet Titles */}
+        {/* Inspection Sheet Titles */}
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <h3 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', letterSpacing: '0.5px', marginBottom: '0.4rem' }}>
-            TRAINING ATTENDANCE SHEET
+            THIRD PARTY INSPECTION / ATTENDANCE SHEET
           </h3>
           <h4 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a' }}>
-            TOPIC - &quot;SAFE OPERATION OF CRANES&quot;
+            TOPIC - &quot;EQUIPMENT SAFETY INSPECTION &amp; LOAD TESTING&quot;
           </h4>
         </div>
 
         {/* Date & Batch Meta Line */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontWeight: 800, fontSize: '1.1rem', color: '#0f172a', marginBottom: '1rem' }}>
-          <div>Date- 01-09-2026</div>
-          <div>Batch No. - <span style={{ textDecoration: 'underline' }}>{selectedBatch === 'Select a batch number' ? '____________' : selectedBatch}</span></div>
+          <div>Date: 01-09-2026</div>
+          <div>Batch No: <span style={{ textDecoration: 'underline' }}>{selectedBatch === 'ALL' ? 'ALL BATCHES' : selectedBatch}</span></div>
         </div>
 
         {/* Grid Table */}
@@ -170,7 +216,7 @@ const AttendanceSheet = () => {
                   ORGANISATION
                 </th>
                 <th style={{ borderRight: '1px solid #000000', padding: '0.5rem', fontSize: '0.75rem', fontWeight: 700 }}>
-                  PASS / FAIL
+                  VERDICT / RESULT
                 </th>
                 <th rowSpan={2} style={{ padding: '0.5rem', width: '16%', fontSize: '0.75rem', fontWeight: 700 }}>
                   CANDIDATE SIGN
@@ -184,10 +230,10 @@ const AttendanceSheet = () => {
                   DESIGNATION
                 </th>
                 <th style={{ borderRight: '1px solid #000000', padding: '0.5rem', fontSize: '0.75rem', fontWeight: 700 }}>
-                  SUB-CONTRACTOR
+                  REGISTRATION NO
                 </th>
                 <th style={{ borderRight: '1px solid #000000', padding: '0.5rem', fontSize: '0.75rem', fontWeight: 700 }}>
-                  CERTIFICATE REFERENCE NUMBER (CRN)
+                  AADHAR / CONTACT
                 </th>
               </tr>
             </thead>
@@ -195,17 +241,23 @@ const AttendanceSheet = () => {
               {candidates.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ padding: '2.5rem', fontSize: '0.85rem', color: '#64748b', fontStyle: 'italic' }}>
-                    Select a batch number and click View to load candidates.
+                    No candidates found for this batch.
                   </td>
                 </tr>
               ) : (
                 candidates.map((cand, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #000000' }}>
+                  <tr key={cand.id || idx} style={{ borderBottom: '1px solid #000000' }}>
                     <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>{idx + 1}</td>
-                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>{cand.status}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>
+                      <span style={{ fontWeight: 700, color: (cand.status || 'Active').toLowerCase() === 'active' ? '#16a34a' : '#dc2626' }}>
+                        {cand.status || 'Active'}
+                      </span>
+                    </td>
                     <td style={{ borderRight: '1px solid #000000', padding: '0.6rem', fontWeight: 700 }}>{cand.name}</td>
-                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>{cand.org}</td>
-                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>{cand.passFail}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem' }}>{cand.company || '—'}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '0.6rem', fontWeight: 700 }}>
+                      {cand.regNo || 'PASS'}
+                    </td>
                     <td style={{ padding: '0.6rem' }}></td>
                   </tr>
                 ))
@@ -216,9 +268,9 @@ const AttendanceSheet = () => {
 
         {/* Bottom Signature Blocks */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1rem', fontWeight: 800, fontSize: '0.85rem', color: '#0f172a', marginBottom: '3rem' }}>
-          <div>TRAINING ENGINEER</div>
+          <div>INSPECTION ENGINEER</div>
           <div>CERTIFIED SEAL</div>
-          <div>TRAINING CO-ORDINATOR</div>
+          <div>TPI CO-ORDINATOR</div>
         </div>
 
         {/* Notes Line */}
@@ -275,7 +327,7 @@ const AttendanceSheet = () => {
             onClick={handlePrintSheet}
           >
             <Printer size={18} />
-            <span>Print Attendance Sheet</span>
+            <span>Print Inspection Sheet</span>
           </button>
         </div>
       </div>

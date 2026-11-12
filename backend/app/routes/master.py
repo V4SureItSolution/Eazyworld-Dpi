@@ -1,7 +1,6 @@
 from flask import jsonify, request
 from app.extensions import db
 from app.models import (
-    TrainingTitle,
     BatchNo,
     OrganizationDetail,
     CompanyInfo,
@@ -13,57 +12,7 @@ from app.models import (
 from . import main
 
 # ==============================================================================
-# MASTER ENTRY: 1. TRAINING TITLES
-# ==============================================================================
-@main.route("/api/training-titles", methods=["GET"])
-def get_training_titles():
-    records = TrainingTitle.query.order_by(TrainingTitle.id.asc()).all()
-    return jsonify([r.to_dict() for r in records]), 200
-
-@main.route("/api/training-titles", methods=["POST"])
-def add_training_title():
-    data = request.get_json() or {}
-    title = (data.get("title") or "").strip().upper()
-    if not title:
-        return jsonify({"error": "Training Title is required"}), 400
-
-    next_mas_id = (db.session.query(db.func.max(TrainingTitle.masId)).scalar() or 13) + 1
-    record = TrainingTitle(
-        masId=next_mas_id,
-        title=title,
-        status=data.get("status", "Active"),
-        date=data.get("date", "01/09/2026")
-    )
-    db.session.add(record)
-    db.session.commit()
-    return jsonify(record.to_dict()), 201
-
-@main.route("/api/training-titles/<int:id>", methods=["PUT"])
-def update_training_title(id):
-    record = TrainingTitle.query.get(id)
-    if not record:
-        return jsonify({"error": "Record not found"}), 404
-    data = request.get_json() or {}
-    if "title" in data:
-        record.title = data["title"].strip().upper()
-    if "status" in data:
-        record.status = data["status"]
-    if "date" in data:
-        record.date = data["date"]
-    db.session.commit()
-    return jsonify(record.to_dict()), 200
-
-@main.route("/api/training-titles/<int:id>", methods=["DELETE"])
-def delete_training_title(id):
-    record = TrainingTitle.query.get(id)
-    if not record:
-        return jsonify({"error": "Record not found"}), 404
-    db.session.delete(record)
-    db.session.commit()
-    return jsonify({"message": "Training title deleted"}), 200
-
-# ==============================================================================
-# MASTER ENTRY: 2. BATCH NUMBERS
+# MASTER ENTRY: BATCH NUMBERS
 # ==============================================================================
 @main.route("/api/batch-nos", methods=["GET"])
 def get_batch_nos():
@@ -217,19 +166,21 @@ def delete_company_info(id):
     return jsonify({"message": "Company info deleted"}), 200
 
 # ==============================================================================
-# MASTER ENTRY: 5. TRAINERS
+# MASTER ENTRY: 5. COMPETENT PERSONS (formerly Trainers)
 # ==============================================================================
 @main.route("/api/trainers", methods=["GET"])
+@main.route("/api/competent-persons", methods=["GET"])
 def get_trainers():
     records = Trainer.query.order_by(Trainer.id.asc()).all()
     return jsonify([r.to_dict() for r in records]), 200
 
 @main.route("/api/trainers", methods=["POST"])
+@main.route("/api/competent-persons", methods=["POST"])
 def add_trainer():
     data = request.get_json() or {}
     name = (data.get("name") or "").strip().upper()
     if not name:
-        return jsonify({"error": "Trainer name is required"}), 400
+        return jsonify({"error": "Competent Person name is required"}), 400
 
     next_mas_id = (db.session.query(db.func.max(Trainer.masId)).scalar() or 0) + 1
     record = Trainer(
@@ -244,6 +195,7 @@ def add_trainer():
     return jsonify(record.to_dict()), 201
 
 @main.route("/api/trainers/<int:id>", methods=["PUT"])
+@main.route("/api/competent-persons/<int:id>", methods=["PUT"])
 def update_trainer(id):
     record = Trainer.query.get(id)
     if not record:
@@ -261,13 +213,14 @@ def update_trainer(id):
     return jsonify(record.to_dict()), 200
 
 @main.route("/api/trainers/<int:id>", methods=["DELETE"])
+@main.route("/api/competent-persons/<int:id>", methods=["DELETE"])
 def delete_trainer(id):
     record = Trainer.query.get(id)
     if not record:
         return jsonify({"error": "Record not found"}), 404
     db.session.delete(record)
     db.session.commit()
-    return jsonify({"message": "Trainer deleted"}), 200
+    return jsonify({"message": "Competent Person deleted"}), 200
 
 # ==============================================================================
 # MASTER ENTRY: 6. WORK LOCATIONS

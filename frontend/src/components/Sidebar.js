@@ -4,12 +4,10 @@ import {
   Users,
   Layers,
   ClipboardList,
-  UserCheck,
   BarChart3,
   ChevronRight,
   ChevronDown,
   Award,
-  Tv,
   Building2,
   Factory,
   User,
@@ -19,8 +17,6 @@ import {
   UserPlus,
   FileEdit,
   CheckSquare,
-  ShieldCheck,
-  MessageSquare,
   Search,
   RotateCw,
   Printer,
@@ -180,8 +176,6 @@ const Sidebar = ({
   setMasterEntryOpen,
   registrationOpen,
   setRegistrationOpen,
-  evaluationOpen,
-  setEvaluationOpen,
   documentsOpen,
   setDocumentsOpen,
   reportsOpen,
@@ -232,13 +226,11 @@ const Sidebar = ({
   const accordionSetters = useMemo(() => [
     setMasterEntryOpen,
     setRegistrationOpen,
-    setEvaluationOpen,
     setDocumentsOpen,
     setReportsOpen
   ], [
     setMasterEntryOpen,
     setRegistrationOpen,
-    setEvaluationOpen,
     setDocumentsOpen,
     setReportsOpen
   ]);
@@ -406,16 +398,6 @@ const Sidebar = ({
         {/* Master Entry Submenus */}
         {masterEntryOpen && (
           <div className="sub-nav-container">
-            {isMatch('Training Title') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'Training Title' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Training Title')}
-              >
-                <span className="nav-icon"><Tv size={16} /></span>
-                <span>Training Title</span>
-              </div>
-            )}
-
             {isMatch('Batch No') && (
               <div
                 className={`sub-nav-item ${activeMenu === 'Batch No' ? 'active' : ''}`}
@@ -446,13 +428,13 @@ const Sidebar = ({
               </div>
             )}
 
-            {isMatch('Trainers Name') && (
+            {(isMatch('Competent Person') || isMatch('Trainers Name')) && (
               <div
-                className={`sub-nav-item ${activeMenu === 'Trainers Name' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Trainers Name')}
+                className={`sub-nav-item ${activeMenu === 'Competent Person' || activeMenu === 'Trainers Name' ? 'active' : ''}`}
+                onClick={() => onMenuClick('Competent Person')}
               >
                 <span className="nav-icon"><User size={16} /></span>
-                <span>Trainers Name</span>
+                <span>Competent Person</span>
               </div>
             )}
 
@@ -536,80 +518,6 @@ const Sidebar = ({
                 <span>Checklist</span>
               </div>
             )}
-
-            {isMatch('TPI Inspection') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'TPI Inspection' ? 'active' : ''}`}
-                onClick={() => onMenuClick('TPI Inspection')}
-              >
-                <span className="nav-icon"><ShieldCheck size={16} /></span>
-                <span>TPI Inspection</span>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* EVALUATION Section */}
-        <div className="nav-section-title">EVALUATION</div>
-
-        {/* Evaluation Parent */}
-        <div
-          className={`nav-item ${activeMenu === 'Evaluation' ? 'active' : ''}`}
-          onClick={() => setEvaluationOpen(!evaluationOpen)}
-        >
-          <div className="nav-item-left">
-            <span className="nav-icon"><UserCheck size={18} /></span>
-            <span>Evaluation</span>
-          </div>
-          {evaluationOpen ? (
-            <ChevronDown size={16} className="chevron-icon" />
-          ) : (
-            <ChevronRight size={16} className="chevron-icon" />
-          )}
-        </div>
-
-        {/* Evaluation Submenus */}
-        {evaluationOpen && (
-          <div className="sub-nav-container">
-            {isMatch('Participant Feedback') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'Participant Feedback' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Participant Feedback')}
-              >
-                <span className="nav-icon"><MessageSquare size={16} /></span>
-                <span>Participant Feedback</span>
-              </div>
-            )}
-
-            {isMatch('Personal Evaluations') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'Personal Evaluations' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Personal Evaluations')}
-              >
-                <span className="nav-icon"><UserCheck size={16} /></span>
-                <span>Personal Evaluations</span>
-              </div>
-            )}
-
-            {isMatch('Evaluation Form') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'Evaluation Form' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Evaluation Form')}
-              >
-                <span className="nav-icon"><ClipboardList size={16} /></span>
-                <span>Evaluation Form</span>
-              </div>
-            )}
-
-            {isMatch('View Evaluation') && (
-              <div
-                className={`sub-nav-item ${activeMenu === 'View Evaluation' ? 'active' : ''}`}
-                onClick={() => onMenuClick('View Evaluation')}
-              >
-                <span className="nav-icon"><Search size={16} /></span>
-                <span>View Evaluation</span>
-              </div>
-            )}
           </div>
         )}
 
@@ -655,13 +563,13 @@ const Sidebar = ({
               </div>
             )}
 
-            {isMatch('Attendance Sheet') && (
+            {(isMatch('Inspection Sheet') || isMatch('Attendance Sheet')) && (
               <div
-                className={`sub-nav-item ${activeMenu === 'Attendance Sheet' ? 'active' : ''}`}
-                onClick={() => onMenuClick('Attendance Sheet')}
+                className={`sub-nav-item ${activeMenu === 'Inspection Sheet' || activeMenu === 'Attendance Sheet' ? 'active' : ''}`}
+                onClick={() => onMenuClick('Inspection Sheet')}
               >
                 <span className="nav-icon"><Printer size={16} /></span>
-                <span>Attendance Sheet</span>
+                <span>Inspection Sheet</span>
               </div>
             )}
           </div>

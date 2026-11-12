@@ -2,9 +2,9 @@ import json
 from sqlalchemy import inspect, text
 from app.extensions import db
 from app.models import (
-    User, TrainingTitle, BatchNo, OrganizationDetail, CompanyInfo,
+    User, BatchNo, OrganizationDetail, CompanyInfo,
     Trainer, WorkLocation, Project, DrivingLicense, Candidate,
-    Equipment, Checklist, TpiInspection, EvaluationRecord, RenewalRecord
+    Equipment, TpiInspection, RenewalRecord
 )
 
 def sync_missing_columns():
@@ -90,21 +90,6 @@ def seed_database():
             new_admin.set_password("password123")
             db.session.add(new_admin)
     db.session.commit()
-
-    # 2. Seed Training Titles
-    if TrainingTitle.query.count() == 0:
-        titles_data = [
-            {"masId": 14, "title": "BASIC RIGGING & SLINGING", "status": "Active", "date": "01/09/2026"},
-            {"masId": 15, "title": "SAFE OPERATION OF OVERHEAD CRANE", "status": "Active", "date": "01/09/2026"},
-            {"masId": 16, "title": "SAFE OPERATION OF FORKLIFT", "status": "Active", "date": "01/09/2026"},
-            {"masId": 17, "title": "CONFINED SPACE ENTRY & RESCUE", "status": "Active", "date": "01/09/2026"},
-            {"masId": 18, "title": "WORKING AT HEIGHT & FALL PROTECTION", "status": "Active", "date": "01/09/2026"},
-            {"masId": 19, "title": "DEFENSIVE DRIVING TRAINING", "status": "Active", "date": "01/09/2026"},
-            {"masId": 20, "title": "HOT WORK SAFETY & FIRE PREVENTION", "status": "Active", "date": "01/09/2026"}
-        ]
-        for item in titles_data:
-            db.session.add(TrainingTitle(**item))
-        db.session.commit()
 
     # 3. Seed Batch Numbers
     if BatchNo.query.count() == 0:
@@ -215,20 +200,6 @@ def seed_database():
             db.session.add(Equipment(**item))
         db.session.commit()
 
-    # 11. Seed Checklists
-    if Checklist.query.count() == 0:
-        checklists_data = [
-            {"masId": 101, "equipmentCode": "EQ-CRN-01", "equipmentName": "MOBILE CRANE (HYDRAULIC)", "checkpointTitle": "Wire Rope & Hoist Drum Condition", "checkType": "Visual & Functional", "inspectionCriteria": "Inspect for kinks, bird-caging, broken wires, and drum spooling.", "severity": "Critical", "status": "Active", "date": "21/11/2014"},
-            {"masId": 102, "equipmentCode": "EQ-CRN-01", "equipmentName": "MOBILE CRANE (HYDRAULIC)", "checkpointTitle": "Anti-Two-Block (A2B) Limit Switch", "checkType": "Safety Device", "inspectionCriteria": "Test switch cut-off action to prevent hook block collision with boom tip.", "severity": "Critical", "status": "Active", "date": "21/11/2014"},
-            {"masId": 103, "equipmentCode": "EQ-CRN-01", "equipmentName": "MOBILE CRANE (HYDRAULIC)", "checkpointTitle": "Outrigger Extension & Hydraulic Locks", "checkType": "Mechanical & Hydraulic", "inspectionCriteria": "Ensure full outrigger beam extension and zero cylinder creep or hydraulic leaks.", "severity": "Major", "status": "Active", "date": "21/11/2014"},
-            {"masId": 104, "equipmentCode": "EQ-FL-04", "equipmentName": "FORKLIFT (3.5T)", "checkpointTitle": "Forks & Mast Assembly Inspection", "checkType": "Visual", "inspectionCriteria": "Check forks for heel cracks, deflection, and excessive wear at blade heel.", "severity": "Critical", "status": "Active", "date": "01/04/2015"},
-            {"masId": 105, "equipmentCode": "EQ-FL-04", "equipmentName": "FORKLIFT (3.5T)", "checkpointTitle": "Service & Parking Brake Operation", "checkType": "Functional", "inspectionCriteria": "Test full holding power on slope and positive braking pedal response.", "severity": "Critical", "status": "Active", "date": "01/04/2015"},
-            {"masId": 106, "equipmentCode": "EQ-FL-04", "equipmentName": "FORKLIFT (3.5T)", "checkpointTitle": "Audible Reverse Alarm & Flashing Beacon", "checkType": "Electrical & Safety", "inspectionCriteria": "Verify audible alarm sound level and strobe beacon illumination.", "severity": "Minor", "status": "Active", "date": "01/04/2015"}
-        ]
-        for item in checklists_data:
-            db.session.add(Checklist(**item))
-        db.session.commit()
-
     # 12. Seed TPI Inspections
     if TpiInspection.query.count() == 0:
         insp1 = TpiInspection(
@@ -294,20 +265,6 @@ def seed_database():
             inspector_json=json.dumps({"name": "SANTHOSH K", "designation": "EHS Lead Engineer", "date": "2026-04-14"})
         )
         db.session.add_all([insp1, insp2])
-        db.session.commit()
-
-    # 13. Seed Evaluations List
-    if EvaluationRecord.query.count() == 0:
-        eval1 = EvaluationRecord(
-            formTitle="SAFE OPERATION OF CRANE",
-            operator="BABA NAIK.J",
-            evaluationDate="2026-04-10",
-            equipment="MOBILE CRANE (HYDRAULIC)",
-            score="92%",
-            result="Competent",
-            details_json=json.dumps({"preCheck": "OK", "loadTest": "OK", "safetyAdherence": "Excellent"})
-        )
-        db.session.add(eval1)
         db.session.commit()
 
     # 14. Seed Renewal Records

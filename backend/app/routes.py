@@ -2,9 +2,9 @@ import json
 from flask import Blueprint, jsonify, request
 from app.extensions import db
 from app.models import (
-    User, TrainingTitle, BatchNo, OrganizationDetail, CompanyInfo,
+    User, BatchNo, OrganizationDetail, CompanyInfo,
     Trainer, WorkLocation, Project, DrivingLicense, Candidate,
-    Equipment, Checklist, TpiInspection, EvaluationRecord, RenewalRecord
+    Equipment, TpiInspection, RenewalRecord
 )
 
 main = Blueprint("main", __name__)
@@ -304,57 +304,7 @@ def reset_password(username):
     return jsonify({"message": f"Password for '{username}' was reset successfully"}), 200
 
 # ==============================================================================
-# MASTER ENTRY: 1. TRAINING TITLES
-# ==============================================================================
-@main.route("/api/training-titles", methods=["GET"])
-def get_training_titles():
-    records = TrainingTitle.query.order_by(TrainingTitle.id.asc()).all()
-    return jsonify([r.to_dict() for r in records]), 200
-
-@main.route("/api/training-titles", methods=["POST"])
-def add_training_title():
-    data = request.get_json() or {}
-    title = (data.get("title") or "").strip().upper()
-    if not title:
-        return jsonify({"error": "Training Title is required"}), 400
-
-    next_mas_id = (db.session.query(db.func.max(TrainingTitle.masId)).scalar() or 13) + 1
-    record = TrainingTitle(
-        masId=next_mas_id,
-        title=title,
-        status=data.get("status", "Active"),
-        date=data.get("date", "01/09/2026")
-    )
-    db.session.add(record)
-    db.session.commit()
-    return jsonify(record.to_dict()), 201
-
-@main.route("/api/training-titles/<int:id>", methods=["PUT"])
-def update_training_title(id):
-    record = TrainingTitle.query.get(id)
-    if not record:
-        return jsonify({"error": "Record not found"}), 404
-    data = request.get_json() or {}
-    if "title" in data:
-        record.title = data["title"].strip().upper()
-    if "status" in data:
-        record.status = data["status"]
-    if "date" in data:
-        record.date = data["date"]
-    db.session.commit()
-    return jsonify(record.to_dict()), 200
-
-@main.route("/api/training-titles/<int:id>", methods=["DELETE"])
-def delete_training_title(id):
-    record = TrainingTitle.query.get(id)
-    if not record:
-        return jsonify({"error": "Record not found"}), 404
-    db.session.delete(record)
-    db.session.commit()
-    return jsonify({"message": "Training title deleted"}), 200
-
-# ==============================================================================
-# MASTER ENTRY: 2. BATCH NUMBERS
+# MASTER ENTRY: BATCH NUMBERS
 # ==============================================================================
 @main.route("/api/batch-nos", methods=["GET"])
 def get_batch_nos():
@@ -508,19 +458,21 @@ def delete_company_info(id):
     return jsonify({"message": "Company info deleted"}), 200
 
 # ==============================================================================
-# MASTER ENTRY: 5. TRAINERS
+# MASTER ENTRY: 5. COMPETENT PERSONS (formerly Trainers)
 # ==============================================================================
 @main.route("/api/trainers", methods=["GET"])
+@main.route("/api/competent-persons", methods=["GET"])
 def get_trainers():
     records = Trainer.query.order_by(Trainer.id.asc()).all()
     return jsonify([r.to_dict() for r in records]), 200
 
 @main.route("/api/trainers", methods=["POST"])
+@main.route("/api/competent-persons", methods=["POST"])
 def add_trainer():
     data = request.get_json() or {}
     name = (data.get("name") or "").strip().upper()
     if not name:
-        return jsonify({"error": "Trainer name is required"}), 400
+        return jsonify({"error": "Competent person name is required"}), 400
 
     next_mas_id = (db.session.query(db.func.max(Trainer.masId)).scalar() or 0) + 1
     record = Trainer(
@@ -535,6 +487,7 @@ def add_trainer():
     return jsonify(record.to_dict()), 201
 
 @main.route("/api/trainers/<int:id>", methods=["PUT"])
+@main.route("/api/competent-persons/<int:id>", methods=["PUT"])
 def update_trainer(id):
     record = Trainer.query.get(id)
     if not record:
@@ -552,13 +505,14 @@ def update_trainer(id):
     return jsonify(record.to_dict()), 200
 
 @main.route("/api/trainers/<int:id>", methods=["DELETE"])
+@main.route("/api/competent-persons/<int:id>", methods=["DELETE"])
 def delete_trainer(id):
     record = Trainer.query.get(id)
     if not record:
         return jsonify({"error": "Record not found"}), 404
     db.session.delete(record)
     db.session.commit()
-    return jsonify({"message": "Trainer deleted"}), 200
+    return jsonify({"message": "Competent person deleted"}), 200
 
 # ==============================================================================
 # MASTER ENTRY: 6. WORK LOCATIONS
@@ -836,60 +790,6 @@ def delete_equipment(id):
     db.session.commit()
     return jsonify({"message": "Equipment deleted"}), 200
 
-@main.route("/api/checklists", methods=["GET"])
-def get_checklists():
-    eq_code = request.args.get("equipmentCode")
-    if eq_code and eq_code != "ALL":
-        records = Checklist.query.filter_by(equipmentCode=eq_code).order_by(Checklist.id.asc()).all()
-    else:
-        records = Checklist.query.order_by(Checklist.id.asc()).all()
-    return jsonify([r.to_dict() for r in records]), 200
-
-@main.route("/api/checklists", methods=["POST"])
-def add_checklist():
-    data = request.get_json() or {}
-    checkpoint_title = (data.get("checkpointTitle") or "").strip()
-    equipment_code = (data.get("equipmentCode") or "").strip().upper()
-    if not checkpoint_title or not equipment_code:
-        return jsonify({"error": "Checkpoint Title and Equipment Code are required"}), 400
-
-    next_mas_id = (db.session.query(db.func.max(Checklist.masId)).scalar() or 100) + 1
-    record = Checklist(
-        masId=next_mas_id,
-        equipmentCode=equipment_code,
-        equipmentName=data.get("equipmentName", ""),
-        checkpointTitle=checkpoint_title,
-        checkType=data.get("checkType", "Visual & Functional"),
-        inspectionCriteria=data.get("inspectionCriteria", ""),
-        severity=data.get("severity", "Critical"),
-        status=data.get("status", "Active"),
-        date=data.get("date", "01/09/2026")
-    )
-    db.session.add(record)
-    db.session.commit()
-    return jsonify(record.to_dict()), 201
-
-@main.route("/api/checklists/<int:id>", methods=["PUT"])
-def update_checklist(id):
-    record = Checklist.query.get(id)
-    if not record:
-        return jsonify({"error": "Checklist not found"}), 404
-    data = request.get_json() or {}
-    for key, val in data.items():
-        if hasattr(record, key) and key != "id":
-            setattr(record, key, val)
-    db.session.commit()
-    return jsonify(record.to_dict()), 200
-
-@main.route("/api/checklists/<int:id>", methods=["DELETE"])
-def delete_checklist(id):
-    record = Checklist.query.get(id)
-    if not record:
-        return jsonify({"error": "Checklist not found"}), 404
-    db.session.delete(record)
-    db.session.commit()
-    return jsonify({"message": "Checklist deleted"}), 200
-
 # ==============================================================================
 # TPI INSPECTIONS & MASTER TEMPLATES
 # ==============================================================================
@@ -986,30 +886,6 @@ def delete_tpi_inspection(inspection_id):
     return jsonify({"message": "Inspection deleted successfully"}), 200
 
 # ==============================================================================
-# EVALUATION RECORDS
-# ==============================================================================
-@main.route("/api/evaluations-list", methods=["GET"])
-def get_evaluations_list():
-    records = EvaluationRecord.query.order_by(EvaluationRecord.id.desc()).all()
-    return jsonify([r.to_dict() for r in records]), 200
-
-@main.route("/api/evaluations-list", methods=["POST"])
-def add_evaluation_record():
-    data = request.get_json() or {}
-    record = EvaluationRecord(
-        formTitle=data.get("formTitle", "SAFE OPERATION EVALUATION"),
-        operator=data.get("operator", "Trainee"),
-        evaluationDate=data.get("evaluationDate", "2026-04-10"),
-        equipment=data.get("equipment", ""),
-        score=data.get("score", "Pass"),
-        result=data.get("result", "Competent"),
-        details_json=json.dumps(data.get("details", {}))
-    )
-    db.session.add(record)
-    db.session.commit()
-    return jsonify(record.to_dict()), 201
-
-# ==============================================================================
 # RENEWALS
 # ==============================================================================
 @main.route("/api/renewals", methods=["GET"])
@@ -1061,7 +937,6 @@ def delete_renewal(id):
 def get_dashboard_summary():
     user_count = User.query.count()
     batch_count = BatchNo.query.count()
-    titles_count = TrainingTitle.query.count()
     equipments_count = Equipment.query.count()
     inspections_count = TpiInspection.query.count()
     renewals_due = RenewalRecord.query.filter(RenewalRecord.status.in_(["Due Soon", "Expired"])).count()
@@ -1069,7 +944,6 @@ def get_dashboard_summary():
     return jsonify({
         "totalUsers": user_count,
         "totalBatches": batch_count,
-        "totalTrainings": titles_count,
         "totalEquipments": equipments_count,
         "totalInspections": inspections_count,
         "renewalsDue": renewals_due

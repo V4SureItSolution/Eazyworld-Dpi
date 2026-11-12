@@ -1,23 +1,5 @@
 from app.extensions import db
 
-class TrainingTitle(db.Model):
-    __tablename__ = "training_titles"
-
-    id = db.Column(db.Integer, primary_key=True)
-    masId = db.Column(db.Integer, default=1)
-    title = db.Column(db.String(255), nullable=False)
-    status = db.Column(db.String(50), default="Active")
-    date = db.Column(db.String(50), default="")
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "masId": self.masId,
-            "title": self.title,
-            "status": self.status,
-            "date": self.date
-        }
-
 class BatchNo(db.Model):
     __tablename__ = "batch_nos"
 

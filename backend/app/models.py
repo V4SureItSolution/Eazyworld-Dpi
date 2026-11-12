@@ -39,24 +39,6 @@ class User(db.Model):
             "fullAccess": self.fullAccess
         }
 
-class TrainingTitle(db.Model):
-    __tablename__ = "training_titles"
-
-    id = db.Column(db.Integer, primary_key=True)
-    masId = db.Column(db.Integer, default=1)
-    title = db.Column(db.String(255), nullable=False)
-    status = db.Column(db.String(50), default="Active")
-    date = db.Column(db.String(50), default="")
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "masId": self.masId,
-            "title": self.title,
-            "status": self.status,
-            "date": self.date
-        }
-
 class BatchNo(db.Model):
     __tablename__ = "batch_nos"
 
@@ -251,34 +233,6 @@ class Equipment(db.Model):
             "date": self.date
         }
 
-class Checklist(db.Model):
-    __tablename__ = "checklists"
-
-    id = db.Column(db.Integer, primary_key=True)
-    masId = db.Column(db.Integer, default=1)
-    equipmentCode = db.Column(db.String(100), nullable=False)
-    equipmentName = db.Column(db.String(255), default="")
-    checkpointTitle = db.Column(db.String(255), nullable=False)
-    checkType = db.Column(db.String(100), default="Visual & Functional")
-    inspectionCriteria = db.Column(db.Text, default="")
-    severity = db.Column(db.String(50), default="Critical")
-    status = db.Column(db.String(50), default="Active")
-    date = db.Column(db.String(50), default="")
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "masId": self.masId,
-            "equipmentCode": self.equipmentCode,
-            "equipmentName": self.equipmentName,
-            "checkpointTitle": self.checkpointTitle,
-            "checkType": self.checkType,
-            "inspectionCriteria": self.inspectionCriteria,
-            "severity": self.severity,
-            "status": self.status,
-            "date": self.date
-        }
-
 class TpiInspection(db.Model):
     __tablename__ = "tpi_inspections"
 
@@ -327,30 +281,6 @@ class TpiInspection(db.Model):
             "siteAuthorizedPerson": json.loads(self.siteAuthorizedPerson_json or "{}"),
             "inspector": json.loads(self.inspector_json or "{}"),
             "createdAt": self.createdAt.isoformat() if self.createdAt else ""
-        }
-
-class EvaluationRecord(db.Model):
-    __tablename__ = "evaluation_records"
-
-    id = db.Column(db.Integer, primary_key=True)
-    formTitle = db.Column(db.String(255), nullable=False)
-    operator = db.Column(db.String(255), nullable=False)
-    evaluationDate = db.Column(db.String(50), default="")
-    equipment = db.Column(db.String(100), default="")
-    score = db.Column(db.String(50), default="Pass")
-    result = db.Column(db.String(50), default="Competent")
-    details_json = db.Column(db.Text, default="{}")
-
-    def to_dict(self):
-        return {
-            "id": self.id,
-            "formTitle": self.formTitle,
-            "operator": self.operator,
-            "evaluationDate": self.evaluationDate,
-            "equipment": self.equipment,
-            "score": self.score,
-            "result": self.result,
-            "details": json.loads(self.details_json or "{}")
         }
 
 class RenewalRecord(db.Model):

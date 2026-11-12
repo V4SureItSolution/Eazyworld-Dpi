@@ -9,7 +9,6 @@ from . import master
 from . import candidates
 from . import equipments
 from . import inspections
-from . import evaluations
 from . import renewals
 from . import reports
 
