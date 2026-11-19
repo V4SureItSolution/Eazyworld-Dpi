@@ -3,6 +3,7 @@ import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, AlertT
 import api from '../Api';
 import { downloadCSV } from '../utils/exportCsv';
 import InspectionCertificateModal from './InspectionCertificateModal';
+import { EW_LOGO_BASE64 } from '../constants/ewLogo';
 import './TpiInspection.css';
 
 const OverallReport = () => {
@@ -124,7 +125,7 @@ const OverallReport = () => {
   };
 
   return (
-    <div className="tpi-container">
+    <div className="tpi-container tpi-report-view" style={{ paddingBottom: '4.5rem' }}>
       {/* Toast Notification */}
       {notification && <div className="tpi-notification">{notification}</div>}
 
@@ -173,16 +174,16 @@ const OverallReport = () => {
       )}
 
       {/* Filter Card */}
-      <div className="tpi-card" style={{ padding: '1.25rem 1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '240px', flex: 1 }}>
+      <div className="tpi-card report-filter-card" style={{ padding: '1.25rem 1.5rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '220px', flex: '1 1 220px' }}>
             <Filter size={18} color="#6b7280" />
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151' }}>Batch:</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>Batch:</span>
             <select
               className="tpi-select"
               value={selectedBatch}
               onChange={(e) => setSelectedBatch(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, height: '38px', boxSizing: 'border-box' }}
             >
               <option value="ALL">All Batches</option>
               {batches.map((b) => (
@@ -193,13 +194,13 @@ const OverallReport = () => {
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '260px', flex: 1 }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151' }}>Organization:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '240px', flex: '1 1 240px' }}>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>Organization:</span>
             <select
               className="tpi-select"
               value={selectedOrg}
               onChange={(e) => setSelectedOrg(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, height: '38px', boxSizing: 'border-box' }}
             >
               <option value="ALL">All Organizations</option>
               {organizations.map((o) => (
@@ -210,14 +211,14 @@ const OverallReport = () => {
             </select>
           </div>
 
-          <div style={{ minWidth: '220px', flex: 1 }}>
+          <div style={{ minWidth: '220px', flex: '1 1 220px' }}>
             <input
               type="text"
               className="tpi-input"
               placeholder="Search keyword..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: '100%' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box' }}
             />
           </div>
 
@@ -226,9 +227,66 @@ const OverallReport = () => {
             className="tpi-btn tpi-btn-primary"
             onClick={handleView}
             disabled={loading}
+            style={{ height: '38px', display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap', padding: '0 1.25rem' }}
           >
-            {loading ? 'Loading...' : 'View Report'}
+            {loading ? 'Loading...' : 'Show Report'}
           </button>
+        </div>
+      </div>
+
+      {/* Official Print Letterhead Banner (Visible exclusively when printed) */}
+      <div className="report-print-banner">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #1e3a8a', paddingBottom: '10px', marginBottom: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            {EW_LOGO_BASE64 && (
+              <img
+                src={EW_LOGO_BASE64}
+                alt="Eazyworld Logo"
+                style={{ height: '46px', width: 'auto', objectFit: 'contain' }}
+              />
+            )}
+            <div>
+              <div style={{ fontSize: '12pt', fontWeight: 800, color: '#1e3a8a', letterSpacing: '0.03em', textTransform: 'uppercase', lineHeight: 1.2 }}>
+                Eazyworld EHS Engineering Private Limited
+              </div>
+              <div style={{ fontSize: '8pt', fontWeight: 700, color: '#1e293b', marginTop: '2px' }}>
+                THIRD PARTY INSPECTION &amp; SAFETY AUDIT DIVISION
+              </div>
+              <div style={{ fontSize: '7pt', color: '#64748b' }}>
+                Sri Sakthi Sai Flats, No.27/2, B-4 Thiruvengadam Street, Perambur, Chennai - 600011 | Mob: 9025321004 | Email: director@eazyworldehsengineering.com
+              </div>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '11pt', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase' }}>
+              Overall Summary Report
+            </div>
+            <div style={{ fontSize: '7.5pt', color: '#64748b', marginTop: '2px' }}>
+              Generated: {new Date().toLocaleDateString('en-GB')} {new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+            <div style={{ fontSize: '7.5pt', fontWeight: 600, color: '#1e3a8a' }}>
+              Status: OFFICIAL AUDIT RECORD
+            </div>
+          </div>
+        </div>
+
+        {/* Audit Filter Scope & KPI Summary Strip */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '6px 12px', fontSize: '7.5pt', marginBottom: '12px' }}>
+          <div>
+            <strong>Batch:</strong> {selectedBatch === 'ALL' ? 'All Batches' : selectedBatch}
+            <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
+            <strong>Organization:</strong> {selectedOrg === 'ALL' ? 'All Organizations' : selectedOrg}
+            <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
+            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : filteredCandidates.length}
+          </div>
+          {reportData.summary && (
+            <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
+              <span>Total Inspections: {reportData.summary.totalInspections}</span>
+              <span style={{ color: '#15803d' }}>Acceptable: {reportData.summary.acceptableInspections}</span>
+              <span style={{ color: '#b91c1c' }}>Not Acceptable: {reportData.summary.notAcceptableInspections || 0}</span>
+              <span style={{ color: '#0369a1' }}>Candidates: {reportData.summary.totalCandidates}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -275,7 +333,7 @@ const OverallReport = () => {
       )}
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px' }}>
+      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px' }}>
         <button
           type="button"
           className={`tpi-btn ${activeTab === 'inspections' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
@@ -303,18 +361,18 @@ const OverallReport = () => {
             <span className="tpi-badge-doc">52 Official Templates Active</span>
           </div>
 
-          <div className="tpi-table-container">
+          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
             <table className="tpi-check-table">
               <thead>
                 <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>#</th>
+                  <th style={{ width: '45px', textAlign: 'center' }}>#</th>
                   <th>INSPECTION CODE</th>
                   <th>DOCUMENT &amp; EQUIPMENT</th>
                   <th>CUSTOMER NAME</th>
                   <th>SITE LOCATION</th>
-                  <th>ASSET / SERIAL NO</th>
-                  <th>INSPECTION DATE</th>
-                  <th>OVERALL VERDICT</th>
+                  <th style={{ textAlign: 'center' }}>ASSET / SERIAL NO</th>
+                  <th style={{ textAlign: 'center' }}>INSPECTION DATE</th>
+                  <th style={{ textAlign: 'center' }}>OVERALL VERDICT</th>
                   <th style={{ textAlign: 'center' }}>ACTIONS</th>
                 </tr>
               </thead>
@@ -334,7 +392,7 @@ const OverallReport = () => {
                 ) : (
                   filteredInspections.map((insp, idx) => (
                     <tr key={insp.id || idx}>
-                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{idx + 1}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', width: '45px' }}>{idx + 1}</td>
                       <td>
                         <span style={{ fontWeight: 700, color: '#1e3a8a', letterSpacing: '0.02em' }}>
                           {insp.inspectionCode}
@@ -342,7 +400,7 @@ const OverallReport = () => {
                       </td>
                       <td>
                         <div>
-                          <strong style={{ color: '#111827' }}>{insp.documentTitle}</strong>
+                          <strong style={{ color: '#111827', display: 'block', fontSize: '0.85rem' }}>{insp.documentTitle}</strong>
                           <div style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
                             {insp.documentNo}
                           </div>
@@ -350,13 +408,13 @@ const OverallReport = () => {
                       </td>
                       <td style={{ fontWeight: 600, color: '#374151' }}>{insp.customerName || '—'}</td>
                       <td style={{ color: '#6b7280' }}>{insp.siteLocation || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', color: '#334155' }}>
                           {insp.assetCode || '—'}
                         </code>
                       </td>
-                      <td style={{ color: '#374151', fontSize: '0.85rem' }}>{insp.inspectionDate || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center', color: '#374151', fontSize: '0.825rem' }}>{insp.inspectionDate || '—'}</td>
+                      <td style={{ textAlign: 'center' }}>
                         <span
                           className={`tpi-res-btn ${
                             insp.overallStatus === 'ACCEPTABLE'
@@ -370,7 +428,7 @@ const OverallReport = () => {
                           {insp.overallStatus}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                           <button
                             type="button"
@@ -411,18 +469,18 @@ const OverallReport = () => {
             <span className="tpi-badge-doc">Candidate Registrations</span>
           </div>
 
-          <div className="tpi-table-container">
+          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
             <table className="tpi-check-table">
               <thead>
                 <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>#</th>
+                  <th style={{ width: '45px', textAlign: 'center' }}>#</th>
                   <th>INSPECTION CODE</th>
                   <th>DOCUMENT &amp; EQUIPMENT</th>
                   <th>CUSTOMER NAME</th>
                   <th>SITE LOCATION</th>
-                  <th>ASSET / SERIAL NO</th>
-                  <th>INSPECTION DATE</th>
-                  <th>OVERALL VERDICT</th>
+                  <th style={{ textAlign: 'center' }}>ASSET / SERIAL NO</th>
+                  <th style={{ textAlign: 'center' }}>INSPECTION DATE</th>
+                  <th style={{ textAlign: 'center' }}>OVERALL VERDICT</th>
                   <th style={{ textAlign: 'center' }}>ACTIONS</th>
                 </tr>
               </thead>
@@ -436,7 +494,7 @@ const OverallReport = () => {
                 ) : (
                   filteredCandidates.map((cand, idx) => (
                     <tr key={cand.id || idx}>
-                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{idx + 1}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', width: '45px' }}>{idx + 1}</td>
                       <td>
                         <span style={{ fontWeight: 700, color: '#1e3a8a', letterSpacing: '0.02em' }}>
                           {cand.regNo}
@@ -444,7 +502,7 @@ const OverallReport = () => {
                       </td>
                       <td>
                         <div>
-                          <strong style={{ color: '#111827' }}>{cand.name}</strong>
+                          <strong style={{ color: '#111827', display: 'block', fontSize: '0.85rem' }}>{cand.name}</strong>
                           <div style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
                             {cand.batchNo || '—'}
                           </div>
@@ -452,13 +510,13 @@ const OverallReport = () => {
                       </td>
                       <td style={{ fontWeight: 600, color: '#374151' }}>{cand.company || '—'}</td>
                       <td style={{ color: '#6b7280' }}>{cand.designation || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', color: '#334155' }}>
                           {cand.mobile || '—'}
                         </code>
                       </td>
-                      <td style={{ color: '#374151', fontSize: '0.85rem' }}>{cand.date || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center', color: '#374151', fontSize: '0.825rem' }}>{cand.date || '—'}</td>
+                      <td style={{ textAlign: 'center' }}>
                         <span
                           className={`tpi-res-btn ${
                             (cand.status || 'Active').toLowerCase() === 'active' ? 'ok active' : 'not-ok active'
@@ -468,7 +526,7 @@ const OverallReport = () => {
                           {(cand.status || 'Active').toUpperCase() === 'ACTIVE' ? 'ACCEPTABLE' : (cand.status || 'Active').toUpperCase()}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                           <button
                             type="button"

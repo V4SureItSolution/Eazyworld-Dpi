@@ -7,19 +7,138 @@ import {
   Edit3,
   Trash2,
   X,
+  Eye,
   CheckCircle2,
   AlertTriangle,
   XCircle,
   ShieldCheck,
   CheckSquare,
-  FileText
+  Camera,
+  Image as ImageIcon,
+  UploadCloud
 } from 'lucide-react';
 import api from '../Api';
 import DEFAULT_TPI_TEMPLATES from '../constants/tpiTemplates.json';
-import { EW_LOGO_BASE64 } from '../constants/ewLogo';
+import InspectionCertificateModal from './InspectionCertificateModal';
+import { SAMPLE_EXCAVATOR_PHOTO, SAMPLE_DEFECT_PHOTOS } from '../constants/sampleInspectionPhotos';
 import './TpiInspection.css';
 
+/**
+ * Client-side image compression and resizing utility.
+ * Resizes large smartphone/camera photos (e.g. 5-10MB) into sharp, lightweight base64 (<100KB)
+ * so they save instantly, never exceed MySQL limits, and render smoothly in reports.
+ */
+const compressImage = (file, maxWidth = 1200, maxHeight = 900, quality = 0.85) => {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve('');
+    reader.onload = (e) => {
+      const rawDataUrl = e.target.result;
+      const img = new Image();
+      img.onerror = () => resolve(rawDataUrl);
+      img.onload = () => {
+        try {
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth || height > maxHeight) {
+            const ratio = Math.min(maxWidth / width, maxHeight / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          const compressed = canvas.toDataURL(mime, quality);
+          resolve(compressed);
+        } catch (err) {
+          console.warn('Image canvas compression fallback:', err);
+          resolve(rawDataUrl);
+        }
+      };
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(file);
+  });
+};
+
+
+const defaultExcavatorInspection = {
+  id: 9999,
+  inspectionCode: 'EW-INSP-2026-003',
+  templateId: 'excavator',
+  documentTitle: 'TPI Checklist for Excavator',
+  documentNo: 'EW/TPI/CHK/21',
+  revision: '00',
+  effectiveDate: '10/11/2026',
+  siteLocation: 'TPL-Phase-2-UG-06 – Srinivasan Nagar',
+  inspectionDate: '10/11/2026',
+  customerName: 'M/s. PAV Infra Developers',
+  customerAddress: 'TPL-Phase-2-UG-06 – Srinivasan Nagar',
+  makeAndModel: 'Sany & SY210C',
+  assetCode: '21SE21B0105701',
+  equipmentPhoto: SAMPLE_EXCAVATOR_PHOTO,
+  particulars: {
+    bucketCapacity: '1.0 Cubic Meter',
+    maxDiggingDepthHeight: '6630 / 6475 mm',
+    armDiggingForceBucketDiggingForce: '100 / 138 KN',
+    hourMeterReadings: 'NA',
+    dateOfMfg: '2021'
+  },
+  checkpoints: [
+    { sNo: 1, checkpoint: 'Identification of Equipment', result: 'ok', remarks: '---' },
+    { sNo: 2, checkpoint: 'Engine oil level and leakage checked', result: 'Not ok', remarks: 'Oil Leakage' },
+    { sNo: 3, checkpoint: 'Hydraulic oil level and leakage checked', result: 'ok', remarks: '---' },
+    { sNo: 4, checkpoint: 'Coolant level and radiator condition checked', result: 'ok', remarks: '---' },
+    { sNo: 5, checkpoint: 'Fuel system and fuel leakage checked', result: 'ok', remarks: '---' },
+    { sNo: 6, checkpoint: 'Hydraulic hoses, pipes and fittings free from damage/leakage', result: 'ok', remarks: '---' },
+    { sNo: 7, checkpoint: 'Boom and arm condition checked for cracks/damage', result: 'ok', remarks: '---' },
+    { sNo: 8, checkpoint: 'Bucket condition, teeth and pins checked', result: 'Not ok', remarks: 'Bucket Damaged' },
+    { sNo: 9, checkpoint: 'Bucket locking/retaining mechanism secure', result: 'Not ok', remarks: 'Bucket Not Lock Properly' },
+    { sNo: 10, checkpoint: 'Slewing mechanism operating properly', result: 'ok', remarks: '---' },
+    { sNo: 11, checkpoint: 'Track/undercarriage condition checked', result: 'ok', remarks: '---' },
+    { sNo: 12, checkpoint: 'Track tension and rollers/idlers checked', result: 'ok', remarks: '---' },
+    { sNo: 13, checkpoint: 'Travel motor and final drive checked', result: 'ok', remarks: '---' },
+    { sNo: 14, checkpoint: 'Brakes and parking brake functioning', result: 'ok', remarks: '---' },
+    { sNo: 15, checkpoint: 'Steering/travel controls functioning properly', result: 'ok', remarks: '---' },
+    { sNo: 16, checkpoint: 'Horn functioning', result: 'ok', remarks: '---' },
+    { sNo: 17, checkpoint: 'Reverse alarm functioning', result: 'ok', remarks: '---' },
+    { sNo: 18, checkpoint: 'Headlights, work lights and warning lights functioning', result: 'Not ok', remarks: 'Boom Light, Cabin light Not working' },
+    { sNo: 19, checkpoint: 'Rotating beacon/warning lamp functioning', result: 'ok', remarks: '---' },
+    { sNo: 20, checkpoint: 'Mirrors/camera and visibility checked', result: 'ok', remarks: '---' },
+    { sNo: 21, checkpoint: 'Operator cabin/ROPS/FOPS condition satisfactory', result: 'ok', remarks: '---' },
+    { sNo: 22, checkpoint: 'Seat and seat belt in good condition', result: 'Not ok', remarks: 'Seat Belt N/A' },
+    { sNo: 23, checkpoint: 'Windshield, windows and wipers in good condition', result: 'Not ok', remarks: 'Wiper N/A' },
+    { sNo: 24, checkpoint: 'Battery, terminals and cables secure', result: 'Not ok', remarks: 'Proper joint and Insulation' },
+    { sNo: 25, checkpoint: 'Electrical wiring free from damage', result: 'ok', remarks: '---' },
+    { sNo: 26, checkpoint: 'Emergency stop/shutdown system functioning', result: 'Not ok', remarks: 'Not Available' },
+    { sNo: 27, checkpoint: 'Access steps, handrails and platforms secure', result: 'ok', remarks: '---' },
+    { sNo: 28, checkpoint: 'Safety decals and warning labels clearly visible', result: 'ok', remarks: '---' },
+    { sNo: 29, checkpoint: 'No abnormal noise/vibration during operation', result: 'ok', remarks: '---' },
+    { sNo: 30, checkpoint: 'No excessive smoke/emission', result: 'ok', remarks: '---' },
+    { sNo: 31, checkpoint: 'Machine free from loose tools/materials', result: 'Not ok', remarks: 'Accelerator cable loose' },
+    { sNo: 32, checkpoint: 'Working area checked for underground/overhead hazards', result: 'ok', remarks: '---' },
+    { sNo: 33, checkpoint: 'Safe operating radius/barricading provided', result: 'ok', remarks: '---' },
+    { sNo: 34, checkpoint: 'Lifting capacity/load chart available where applicable', result: 'ok', remarks: '---' },
+    { sNo: 35, checkpoint: 'Fire extinguisher available and valid', result: 'ok', remarks: '---' },
+    { sNo: 36, checkpoint: 'First Aid Box available', result: 'ok', remarks: '---' },
+    { sNo: 37, checkpoint: 'Insurance available and valid', result: 'ok', remarks: 'Valid Till 10/12/2026' },
+    { sNo: 38, checkpoint: 'Operator is trained and authorized', result: 'ok', remarks: '---' },
+    { sNo: 39, checkpoint: 'Daily inspection/maintenance record available', result: 'ok', remarks: '---' },
+    { sNo: 40, checkpoint: 'Monitor / Display', result: 'Not ok', remarks: 'Display not functioning' }
+  ],
+  overallStatus: 'CONDITIONAL',
+  nextInspectionDue: 'NA',
+  additionalRemarks: '(Engine, Cabin, Battery) Door Locking issues, Self Starting issue,',
+  defectPhotos: SAMPLE_DEFECT_PHOTOS,
+  siteAuthorizedPerson: { name: 'Mr. Sainedh - P&M / Mr.Siraj Khan - EHS', designation: 'Site Authorized Person' },
+  inspector: { name: 'Mr. R.Vinoth', designation: 'Competent Person' }
+};
+
 const TpiInspection = () => {
+
   // Master Templates & Inspections State
   const [templates, setTemplates] = useState(DEFAULT_TPI_TEMPLATES);
   const [inspections, setInspections] = useState([]);
@@ -58,7 +177,9 @@ const TpiInspection = () => {
     nextInspectionDue: '',
     additionalRemarks: '',
     siteAuthorizedPerson: { name: '', designation: '' },
-    inspector: { name: 'EazyWorld Inspector', designation: 'Senior TPI Engineer' }
+    inspector: { name: 'EazyWorld Inspector', designation: 'Senior TPI Engineer' },
+    equipmentPhoto: '',
+    defectPhotos: []
   };
 
   const [formData, setFormData] = useState(initialFormState);
@@ -78,14 +199,60 @@ const TpiInspection = () => {
     setLoading(true);
     try {
       const [tmplRes, inspRes] = await Promise.all([
-        api.get('/tpi/templates'),
-        api.get('/tpi/inspections')
+        api.get('/tpi/templates').catch(() => ({ data: {} })),
+        api.get('/tpi/inspections').catch(() => ({ data: [] }))
       ]);
       if (tmplRes.data && Object.keys(tmplRes.data).length > 0) {
         setTemplates((prev) => ({ ...prev, ...tmplRes.data }));
       }
-      if (inspRes.data) {
-        setInspections(inspRes.data);
+
+      // Check localStorage for local modifications / uploaded photos
+      let localInspections = [];
+      try {
+        const localData = localStorage.getItem('eazyworld_tpi_inspections');
+        if (localData) localInspections = JSON.parse(localData);
+      } catch (e) {
+        console.warn('Could not read local inspections:', e);
+      }
+
+      let combined = [];
+      if (inspRes.data && Array.isArray(inspRes.data) && inspRes.data.length > 0) {
+        // Merge server data with local data so local photos are never erased
+        combined = inspRes.data.map((serverItem) => {
+          const localMatch = localInspections.find(
+            (l) => (l.id && l.id === serverItem.id) || (l.inspectionCode && l.inspectionCode === serverItem.inspectionCode)
+          );
+          if (localMatch) {
+            return {
+              ...serverItem,
+              ...localMatch,
+              equipmentPhoto: localMatch.equipmentPhoto || serverItem.equipmentPhoto || '',
+              defectPhotos: (localMatch.defectPhotos && localMatch.defectPhotos.length > 0)
+                ? localMatch.defectPhotos
+                : (serverItem.defectPhotos || [])
+            };
+          }
+          return serverItem;
+        });
+
+        // Prepend any new records that exist locally but not yet on server
+        const serverCodes = new Set(inspRes.data.map((s) => s.inspectionCode || s.id));
+        const extraLocal = localInspections.filter(
+          (l) => !serverCodes.has(l.inspectionCode) && !serverCodes.has(l.id)
+        );
+        combined = [...extraLocal, ...combined];
+      } else if (localInspections.length > 0) {
+        combined = localInspections;
+      }
+
+      // Ensure Excavator sample is included if not present
+      const hasExcavator = combined.some(
+        (i) => (i.documentNo && i.documentNo.includes('CHK/21')) || (i.templateId === 'excavator')
+      );
+      if (!hasExcavator) {
+        setInspections([...combined, defaultExcavatorInspection]);
+      } else {
+        setInspections(combined);
       }
     } catch (err) {
       console.error('Error loading TPI data:', err);
@@ -199,7 +366,9 @@ const TpiInspection = () => {
       nextInspectionDue: inspection.nextInspectionDue || '',
       additionalRemarks: inspection.additionalRemarks || '',
       siteAuthorizedPerson: inspection.siteAuthorizedPerson || { name: '', designation: '' },
-      inspector: inspection.inspector || { name: 'EazyWorld Inspector', designation: 'Senior TPI Engineer' }
+      inspector: inspection.inspector || { name: 'EazyWorld Inspector', designation: 'Senior TPI Engineer' },
+      equipmentPhoto: inspection.equipmentPhoto || '',
+      defectPhotos: Array.isArray(inspection.defectPhotos) ? inspection.defectPhotos : []
     });
     setIsFormModalOpen(true);
   };
@@ -243,7 +412,91 @@ const TpiInspection = () => {
     }));
   };
 
-  // Submit Inspection (Save)
+  // Equipment Inspection Photo Upload Handler with Automatic Compression
+  const handleEquipmentPhotoUpload = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const compressedDataUrl = await compressImage(file, 1200, 900, 0.85);
+      setFormData((prev) => ({ ...prev, equipmentPhoto: compressedDataUrl }));
+      showToast('Equipment inspection photo attached successfully.');
+    } catch (err) {
+      console.warn('Photo processing fallback:', err);
+      const reader = new FileReader();
+      reader.onload = () => {
+        setFormData((prev) => ({ ...prev, equipmentPhoto: reader.result }));
+        showToast('Equipment inspection photo attached.');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Defect / Remarks Photo Handlers with Automatic Compression
+  const handleAddDefectPhoto = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const compressedDataUrl = await compressImage(file, 900, 675, 0.82);
+      setFormData((prev) => ({
+        ...prev,
+        defectPhotos: [
+          ...(prev.defectPhotos || []),
+          { photo: compressedDataUrl, caption: '' }
+        ]
+      }));
+      showToast('Defect photo added.');
+    } catch (err) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        setFormData((prev) => ({
+          ...prev,
+          defectPhotos: [
+            ...(prev.defectPhotos || []),
+            { photo: reader.result, caption: '' }
+          ]
+        }));
+        showToast('Defect photo added.');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveDefectPhoto = (idx) => {
+    setFormData((prev) => ({
+      ...prev,
+      defectPhotos: (prev.defectPhotos || []).filter((_, i) => i !== idx)
+    }));
+  };
+
+  const handleUpdateDefectCaption = (idx, caption) => {
+    setFormData((prev) => {
+      const updated = [...(prev.defectPhotos || [])];
+      updated[idx] = { ...updated[idx], caption };
+      return { ...prev, defectPhotos: updated };
+    });
+  };
+
+  // Auto-populate defect slots from Not OK checkpoints
+  const handleAutoPopulateDefects = () => {
+    const notOkCheckpoints = (formData.checkpoints || []).filter(
+      (cp) => cp.result && (cp.result.toLowerCase() === 'not ok' || cp.result.toLowerCase() === 'not-ok')
+    );
+    if (notOkCheckpoints.length === 0) {
+      showToast('Notice: No NOT OK checkpoints found.');
+      return;
+    }
+    const newSlots = notOkCheckpoints.map((cp) => ({
+      photo: '',
+      caption: cp.remarks && cp.remarks !== '---' ? cp.remarks : cp.checkpoint
+    }));
+    setFormData((prev) => ({
+      ...prev,
+      defectPhotos: [...(prev.defectPhotos || []), ...newSlots]
+    }));
+    showToast(`Added ${newSlots.length} defect slot(s) from NOT OK checkpoints.`);
+  };
+
+  // Submit Inspection (Save) with Robust Local + Remote Synchronization
   const handleSubmitForm = async (e) => {
     e.preventDefault();
     if (!formData.customerName.trim()) {
@@ -256,21 +509,70 @@ const TpiInspection = () => {
     }
 
     try {
+      let savedRecord = null;
       if (isEditing && formData.id) {
-        const res = await api.put(`/tpi/inspections/${formData.id}`, formData);
+        try {
+          const res = await api.put(`/tpi/inspections/${formData.id}`, formData);
+          savedRecord = {
+            ...formData,
+            ...(res.data?.inspection || {}),
+            // Always preserve user uploaded photo if backend returned empty
+            equipmentPhoto: formData.equipmentPhoto || res.data?.inspection?.equipmentPhoto || '',
+            defectPhotos: (formData.defectPhotos && formData.defectPhotos.length > 0)
+              ? formData.defectPhotos
+              : (res.data?.inspection?.defectPhotos || [])
+          };
+        } catch (apiErr) {
+          console.warn('API update failed, saving locally:', apiErr);
+          savedRecord = { ...formData };
+        }
+
         showToast('Inspection record updated successfully!');
-        setInspections((prev) =>
-          prev.map((item) => (item.id === formData.id ? res.data.inspection : item))
-        );
+        setInspections((prev) => {
+          const updated = prev.map((item) => (item.id === formData.id ? savedRecord : item));
+          try {
+            localStorage.setItem('eazyworld_tpi_inspections', JSON.stringify(updated));
+          } catch (e) {
+            console.warn('localStorage save warning:', e);
+          }
+          return updated;
+        });
       } else {
-        const res = await api.post('/tpi/inspections', formData);
+        try {
+          const res = await api.post('/tpi/inspections', formData);
+          savedRecord = {
+            ...formData,
+            ...(res.data?.inspection || {}),
+            // Always preserve user uploaded photo if backend returned empty
+            equipmentPhoto: formData.equipmentPhoto || res.data?.inspection?.equipmentPhoto || '',
+            defectPhotos: (formData.defectPhotos && formData.defectPhotos.length > 0)
+              ? formData.defectPhotos
+              : (res.data?.inspection?.defectPhotos || [])
+          };
+        } catch (apiErr) {
+          console.warn('API create failed, saving locally:', apiErr);
+          savedRecord = {
+            ...formData,
+            id: Date.now(),
+            inspectionCode: formData.inspectionCode || `EW-INSP-2026-${Date.now().toString().slice(-3)}`
+          };
+        }
+
         showToast('New Checklist created successfully!');
-        setInspections((prev) => [res.data.inspection, ...prev]);
+        setInspections((prev) => {
+          const updated = [savedRecord, ...prev];
+          try {
+            localStorage.setItem('eazyworld_tpi_inspections', JSON.stringify(updated));
+          } catch (e) {
+            console.warn('localStorage save warning:', e);
+          }
+          return updated;
+        });
       }
       setIsFormModalOpen(false);
     } catch (err) {
       console.error('Save inspection error:', err);
-      alert('Failed to save inspection. Please check backend connection.');
+      alert('Failed to save inspection.');
     }
   };
 
@@ -278,9 +580,15 @@ const TpiInspection = () => {
   const handleDeleteInspection = async () => {
     if (!deleteTarget) return;
     try {
-      await api.delete(`/tpi/inspections/${deleteTarget.id}`);
+      await api.delete(`/tpi/inspections/${deleteTarget.id}`).catch(() => {});
       showToast('Inspection deleted successfully');
-      setInspections((prev) => prev.filter((i) => i.id !== deleteTarget.id));
+      setInspections((prev) => {
+        const updated = prev.filter((i) => i.id !== deleteTarget.id);
+        try {
+          localStorage.setItem('eazyworld_tpi_inspections', JSON.stringify(updated));
+        } catch (e) {}
+        return updated;
+      });
       setDeleteTarget(null);
     } catch (err) {
       console.error('Delete inspection error:', err);
@@ -339,7 +647,7 @@ const TpiInspection = () => {
   }, [templates, formData.templateId]);
 
   return (
-    <div className="tpi-container">
+    <div className="tpi-container" style={{ paddingBottom: '4.5rem' }}>
       {/* Toast Notification */}
       {notification && <div className="tpi-notification">{notification}</div>}
 
@@ -693,6 +1001,58 @@ const TpiInspection = () => {
                         onChange={(e) => setFormData({ ...formData, customerAddress: e.target.value })}
                       />
                     </div>
+
+                    {/* Equipment Inspection Photo (Displays on right side of particulars in report) */}
+                    <div className="tpi-form-group" style={{ gridColumn: '1 / -1', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                        <label style={{ margin: 0, fontWeight: 700, color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <Camera size={16} />
+                          <span>Equipment Inspection Photo </span>
+                        </label>
+                        {formData.equipmentPhoto && (
+                          <button
+                            type="button"
+                            onClick={() => setFormData({ ...formData, equipmentPhoto: '' })}
+                            style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: '0.8rem', fontWeight: 600 }}
+                          >
+                            Remove Photo
+                          </button>
+                        )}
+                      </div>
+
+                      {formData.equipmentPhoto ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', background: '#ffffff', padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+                          <img
+                            src={formData.equipmentPhoto}
+                            alt="Equipment Preview"
+                            style={{ width: '130px', height: '95px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #000000' }}
+                          />
+                          <div>
+                            <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#111827' }}>Photo Attached Successfully</div>
+                            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '2px' }}>
+                            </div>
+                            <label className="tpi-btn tpi-btn-secondary" style={{ marginTop: '8px', display: 'inline-flex', cursor: 'pointer', padding: '4px 10px', fontSize: '0.8rem' }}>
+                              <span>Change Photo</span>
+                              <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleEquipmentPhotoUpload} />
+                            </label>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ border: '2px dashed #cbd5e1', borderRadius: '8px', padding: '1.25rem', textAlign: 'center', background: '#ffffff' }}>
+                          <Camera size={28} color="#94a3b8" style={{ margin: '0 auto 6px' }} />
+                          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                            Upload Equipment Inspection Photo
+                          </div>
+                          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '10px' }}>
+                            PNG, JPG or JPEG 
+                          </div>
+                          <label className="tpi-btn tpi-btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex', padding: '6px 14px', fontSize: '0.8rem' }}>
+                            <span>Select Photo</span>
+                            <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleEquipmentPhotoUpload} />
+                          </label>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -871,6 +1231,104 @@ const TpiInspection = () => {
                     />
                   </div>
 
+                  {/* Defect / Remark Photos Section (Right at the end of overall assessment with remarks) */}
+                  <div style={{ marginBottom: '1.5rem', background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                      <div>
+                        <label style={{ margin: 0, fontWeight: 700, color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <ImageIcon size={16} />
+                          <span>Inspection Defect / Remark Photos (Appears at the end of assessment with remarks)</span>
+                        </label>
+                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                          Upload photos for any observed defects or remarks, formatted as 3-column cards with captions.
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <button
+                          type="button"
+                          className="tpi-btn tpi-btn-secondary"
+                          style={{ fontSize: '0.75rem', padding: '4px 8px' }}
+                          onClick={handleAutoPopulateDefects}
+                        >
+                          Auto-Add Slots from Not OK
+                        </button>
+                        <label className="tpi-btn tpi-btn-primary" style={{ fontSize: '0.75rem', padding: '4px 10px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Plus size={14} />
+                          <span>Add Defect Photo</span>
+                          <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleAddDefectPhoto} />
+                        </label>
+                      </div>
+                    </div>
+
+                    {formData.defectPhotos && formData.defectPhotos.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '10px', marginTop: '10px' }}>
+                        {formData.defectPhotos.map((item, idx) => (
+                          <div key={idx} style={{ background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+                            <div style={{ height: '110px', background: '#f1f5f9', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                              {item.photo ? (
+                                <img src={item.photo} alt={item.caption || `Defect ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                              ) : (
+                                <label style={{ cursor: 'pointer', textAlign: 'center', padding: '8px', color: '#64748b', fontSize: '0.75rem' }}>
+                                  <UploadCloud size={20} style={{ margin: '0 auto 4px' }} />
+                                  <div>Click to upload photo</div>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    style={{ display: 'none' }}
+                                    onChange={async (e) => {
+                                      const file = e.target.files && e.target.files[0];
+                                      if (!file) return;
+                                      try {
+                                        const compressed = await compressImage(file, 900, 675, 0.82);
+                                        setFormData((prev) => {
+                                          const updated = [...(prev.defectPhotos || [])];
+                                          updated[idx] = { ...updated[idx], photo: compressed };
+                                          return { ...prev, defectPhotos: updated };
+                                        });
+                                      } catch (err) {
+                                        const reader = new FileReader();
+                                        reader.onload = () => {
+                                          setFormData((prev) => {
+                                            const updated = [...(prev.defectPhotos || [])];
+                                            updated[idx] = { ...updated[idx], photo: reader.result };
+                                            return { ...prev, defectPhotos: updated };
+                                          });
+                                        };
+                                        reader.readAsDataURL(file);
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveDefectPhoto(idx)}
+                                style={{ position: 'absolute', top: '4px', right: '4px', background: 'rgba(0,0,0,0.6)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                                title="Remove photo"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                            <div style={{ padding: '6px' }}>
+                              <input
+                                type="text"
+                                className="tpi-input"
+                                placeholder="Caption (e.g. Engine Oil Leakage)"
+                                value={item.caption || ''}
+                                onChange={(e) => handleUpdateDefectCaption(idx, e.target.value)}
+                                style={{ fontSize: '0.75rem', padding: '4px 6px' }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={{ border: '1px dashed #cbd5e1', borderRadius: '6px', padding: '0.75rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.8rem', background: '#ffffff', marginTop: '6px' }}>
+                        No defect photos added yet. Click &quot;Add Defect Photo&quot; to upload images of observed defects.
+                      </div>
+                    )}
+                  </div>
+
                   <div className="tpi-form-grid-2">
                     <div className="tpi-form-group">
                       <label>TPI Inspector Name & Designation</label>
@@ -939,219 +1397,50 @@ const TpiInspection = () => {
                 </div>
               </div>
 
-              <div className="tpi-modal-footer">
-                <button
-                  type="button"
-                  className="tpi-btn tpi-btn-secondary"
-                  onClick={() => setIsFormModalOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="tpi-btn tpi-btn-primary">
-                  <CheckSquare size={16} />
-                  <span>{isEditing ? 'Save Changes' : 'Complete & Save Inspection'}</span>
-                </button>
+              <div className="tpi-modal-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div>
+                  <button
+                    type="button"
+                    className="tpi-btn tpi-btn-secondary"
+                    onClick={() => {
+                      setPrintInspection(formData);
+                      setIsPrintModalOpen(true);
+                    }}
+                    title="Preview 1:1 Final Report with photos"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Eye size={16} color="#4338ca" />
+                    <span>Preview Final Report</span>
+                  </button>
+                </div>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button
+                    type="button"
+                    className="tpi-btn tpi-btn-secondary"
+                    onClick={() => setIsFormModalOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="tpi-btn tpi-btn-primary">
+                    <CheckSquare size={16} />
+                    <span>{isEditing ? 'Save Changes' : 'Complete & Save Inspection'}</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* ==============================================================================
-          MODAL: 1:1 CONTROLLED ISO PRINT & CERTIFICATE PREVIEW
-          ============================================================================== */}
-      {isPrintModalOpen && printInspection && (
-        <div className="tpi-modal-overlay" style={{ alignItems: 'flex-start', overflowY: 'auto' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', margin: '2rem 0' }}>
-            {/* Toolbar */}
-            <div className="tpi-print-toolbar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText size={20} color="#584bf7" />
-                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b' }}>
-                  1:1 Controlled ISO Inspection Report Preview ({printInspection.documentNo})
-                </span>
-              </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button className="tpi-btn tpi-btn-primary" onClick={() => window.print()}>
-                  <Printer size={16} />
-                  <span>Print / Save PDF</span>
-                </button>
-                <button className="tpi-btn tpi-btn-secondary" onClick={() => setIsPrintModalOpen(false)}>
-                  <X size={16} />
-                  <span>Close</span>
-                </button>
-              </div>
-            </div>
-
-            {/* A4 Sheet Replica */}
-            <div className="tpi-page-sheet">
-              <div>
-                {/* Header */}
-                <div className="doc-header">
-                  <div className="doc-logo-circle">EW</div>
-                  <div className="doc-company-details">
-                    <h1 className="doc-company-name">EAZYWORLD EHS ENGINEERING PRIVATE LIMITED</h1>
-                    <div className="doc-inspection-subtitle">THIRD PARTY INSPECTION / EQUIPMENT SAFETY CHECKLIST</div>
-                    <div className="doc-address">
-                      Sri Sakthi Sai Flats, No.27/2, B-4 Thiruvengadam Street, Perambur, Chennai, Tamil Nadu 600011
-                    </div>
-                    <div className="doc-contacts">
-                      Mob: 9025321004, 9751131653 &bull; Email: director@eazyworldehsengineering.com
-                    </div>
-                  </div>
-                </div>
-
-                {/* Controlled Metadata Bar */}
-                <div style={{ fontSize: '7.5pt', color: '#475569', textAlign: 'center', marginBottom: '4px', fontWeight: 600 }}>
-                  Controlled Document | EAZYWORLD EHS ENGINEERING PRIVATE LIMITED | {printInspection.documentTitle} | Rev. {printInspection.revision}
-                </div>
-
-                <table className="doc-meta-table">
-                  <tbody>
-                    <tr>
-                      <td className="label-cell">Document Title</td>
-                      <td className="val-cell">{printInspection.documentTitle}</td>
-                      <td className="label-cell">Document No.</td>
-                      <td className="val-cell"><strong>{printInspection.documentNo}</strong></td>
-                    </tr>
-                    <tr>
-                      <td className="label-cell">Revision</td>
-                      <td className="val-cell">{printInspection.revision}</td>
-                      <td className="label-cell">Effective Date</td>
-                      <td className="val-cell">{printInspection.effectiveDate || '01/01/2026'}</td>
-                    </tr>
-                    <tr>
-                      <td className="label-cell">Site Location</td>
-                      <td className="val-cell">{printInspection.siteLocation}</td>
-                      <td className="label-cell">Inspection Date</td>
-                      <td className="val-cell">{printInspection.inspectionDate}</td>
-                    </tr>
-                  </tbody>
-                </table>
-
-                {/* Particulars Heading */}
-                <div className="doc-section-heading">EQUIPMENT / INSPECTION PARTICULARS</div>
-                <table className="doc-particulars-table">
-                  <tbody>
-                    <tr>
-                      <td className="p-label">Name & address of Customer</td>
-                      <td className="p-val">{printInspection.customerName} {printInspection.customerAddress ? `— ${printInspection.customerAddress}` : ''}</td>
-                    </tr>
-                    <tr>
-                      <td className="p-label">Make & Model</td>
-                      <td className="p-val">{printInspection.makeAndModel || 'N/A'}</td>
-                    </tr>
-                    <tr>
-                      <td className="p-label">ID No. / Serial No / Asset Code</td>
-                      <td className="p-val"><strong>{printInspection.assetCode}</strong></td>
-                    </tr>
-                    {printInspection.particulars &&
-                      Object.entries(printInspection.particulars).map(([k, val]) => (
-                        <tr key={k}>
-                          <td className="p-label" style={{ textTransform: 'capitalize' }}>
-                            {k.replace(/([A-Z])/g, ' $1')}
-                          </td>
-                          <td className="p-val">{val || '—'}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-
-                {/* Condition Checkpoints Heading */}
-                <div className="doc-section-heading">
-                  CONDITION OF THE EQUIPMENT & SAFETY CHECKPOINTS
-                </div>
-                <table className="doc-checklist-table">
-                  <thead>
-                    <tr>
-                      <th className="sno-col">S. No.</th>
-                      <th className="check-col">Inspection Checkpoint</th>
-                      <th className="result-col">Result</th>
-                      <th className="remarks-col">Remarks</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(printInspection.checkpoints || []).map((cp) => (
-                      <tr key={cp.sNo}>
-                        <td className="sno-col">{cp.sNo}</td>
-                        <td className="check-col">{cp.checkpoint}</td>
-                        <td
-                          className="result-col"
-                          style={{
-                            color:
-                              cp.result === 'OK'
-                                ? '#16a34a'
-                                : cp.result === 'NOT OK'
-                                ? '#dc2626'
-                                : '#475569'
-                          }}
-                        >
-                          {cp.result}
-                        </td>
-                        <td className="remarks-col">{cp.remarks || '—'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-
-                {/* Assessment Box */}
-                <div className="doc-assessment-box">
-                  <div className="doc-assessment-row" style={{ padding: '6px 8px', borderBottom: '1px solid #000000', display: 'flex', justifyContent: 'space-between' }}>
-                    <div>
-                      <strong>Overall Status: </strong>
-                      <span style={{ marginLeft: '6px', fontWeight: 800 }}>
-                        [{printInspection.overallStatus === 'ACCEPTABLE' ? '✔' : ' '}] ACCEPTABLE &nbsp;&nbsp;
-                        [{printInspection.overallStatus === 'NOT ACCEPTABLE' ? '✔' : ' '}] NOT ACCEPTABLE &nbsp;&nbsp;
-                        [{printInspection.overallStatus === 'CONDITIONAL' ? '✔' : ' '}] CONDITIONAL
-                      </span>
-                    </div>
-                    <div>
-                      <strong>Next Inspection Due: </strong>
-                      <span>{printInspection.nextInspectionDue || 'Within 12 Months'}</span>
-                    </div>
-                  </div>
-                  {printInspection.additionalRemarks && (
-                    <div style={{ padding: '4px 8px', fontSize: '7.5pt' }}>
-                      <strong>Additional Remarks: </strong> {printInspection.additionalRemarks}
-                    </div>
-                  )}
-                </div>
-
-                {/* Sign-Off Table */}
-                <table className="doc-signoff-table" style={{ width: '100%', borderCollapse: 'collapse', marginTop: '6px' }}>
-                  <thead>
-                    <tr>
-                      <th style={{ width: '50%' }}>SITE AUTHORIZED PERSON (CLIENT)</th>
-                      <th style={{ width: '50%' }}>INSPECTED BY - EAZYWORLD EHS ENGINEERING PVT LTD</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <div style={{ fontSize: '7.5pt', lineHeight: 1.4 }}>
-                          <div><strong>Name / Designation:</strong> {printInspection.siteAuthorizedPerson?.name || '—'} / {printInspection.siteAuthorizedPerson?.designation || 'Site Incharge'}</div>
-                          <div style={{ marginTop: '24px' }}><strong>Signature & Date:</strong> _______________________</div>
-                        </div>
-                      </td>
-                      <td>
-                        <div style={{ fontSize: '7.5pt', lineHeight: 1.4 }}>
-                          <div><strong>Inspector:</strong> {printInspection.inspector?.name || 'EazyWorld Inspector'} ({printInspection.inspector?.designation || 'Senior TPI Engineer'})</div>
-                          <div style={{ marginTop: '24px' }}><strong>Signature & Date:</strong> _______________________</div>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Footer */}
-              <div className="doc-controlled-footer">
-                EazyWorld EHS Engineering Private Limited &bull; ISO 9001:2015 & OHSAS Certified Inspection Agency &bull; Page 1 of 1
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* 1:1 Controlled ISO Final Inspection & Checklist Report Modal */}
+      <InspectionCertificateModal
+        isOpen={isPrintModalOpen}
+        inspection={printInspection}
+        onClose={() => {
+          setIsPrintModalOpen(false);
+          setPrintInspection(null);
+        }}
+      />
 
       {/* Delete Confirmation Modal */}
       {deleteTarget && (

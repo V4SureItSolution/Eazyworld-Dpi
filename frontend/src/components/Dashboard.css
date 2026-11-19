@@ -220,32 +220,40 @@ html, body, #root, .App {
 
 /* Main Content Area */
 .main-wrapper {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
+  height: 100%;
+  max-height: 100vh;
+  overflow-y: auto !important;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 #f8fafc;
+  scrollbar-width: auto;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+
+.main-wrapper > *:not(.top-header):not(.dashboard-footer) {
+  flex: 1 0 auto !important;
+  flex-shrink: 0 !important;
+  min-height: auto;
 }
 
 .main-wrapper::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 
 .main-wrapper::-webkit-scrollbar-track {
-  background: #f8fafc;
+  background: #f1f5f9;
 }
 
 .main-wrapper::-webkit-scrollbar-thumb {
-  background-color: #cbd5e1;
-  border-radius: 4px;
+  background-color: #94a3b8;
+  border-radius: 5px;
+  border: 2px solid #f1f5f9;
 }
 
 .main-wrapper::-webkit-scrollbar-thumb:hover {
-  background-color: #94a3b8;
+  background-color: #64748b;
 }
 
 /* Top Header Bar */
@@ -528,6 +536,7 @@ html, body, #root, .App {
   font-size: 0.825rem;
   color: #6b7280;
   margin-top: auto;
+  flex-shrink: 0;
 }
 
 .footer-brand {

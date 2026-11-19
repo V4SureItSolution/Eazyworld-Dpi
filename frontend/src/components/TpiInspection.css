@@ -4,13 +4,27 @@
 
 /* Main Container */
 .tpi-container {
-  padding: 1.5rem 2rem;
+  padding: 1.25rem 1.75rem 3rem 1.75rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1rem;
   background-color: #f4f6f9;
-  min-height: calc(100vh - 64px);
   box-sizing: border-box;
+  flex: 1 0 auto;
+  flex-shrink: 0 !important;
+  width: 100%;
+  min-height: auto;
+}
+
+/* Report View Container - extra bottom clearance so scrolling to bottom never cuts off the bottom row or card */
+.tpi-container.tpi-report-view,
+.tpi-report-view {
+  padding: 1.25rem 1.75rem 4.5rem 1.75rem !important;
+  box-sizing: border-box;
+  flex: 1 0 auto;
+  flex-shrink: 0 !important;
+  width: 100%;
+  min-height: auto;
 }
 
 /* Header & Breadcrumb */
@@ -112,6 +126,7 @@
   border: 1px solid #e5e7eb;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .tpi-card-header {
@@ -228,36 +243,80 @@
   min-height: 80px;
 }
 
-/* Checkpoint Table */
+/* Checkpoint & Report Table */
 .tpi-table-container {
-  overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: visible;
   border-radius: 8px;
   border: 1px solid #e5e7eb;
+  background: #ffffff;
+  padding-bottom: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+  overscroll-behavior: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tpi-report-results-card {
+  margin-bottom: 2.5rem !important;
+  overflow: hidden;
+}
+
+.tpi-table-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.tpi-table-container::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+
+.tpi-table-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.tpi-table-container::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Printable Report Banner - hidden on screen */
+.report-print-banner {
+  display: none !important;
 }
 
 .tpi-check-table {
   width: 100%;
+  min-width: 980px;
   border-collapse: collapse;
   text-align: left;
-  font-size: 0.875rem;
+  font-size: 0.825rem;
 }
 
 .tpi-check-table th {
   background-color: #1e293b;
   color: #ffffff;
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 0.85rem;
   font-weight: 700;
-  font-size: 0.78rem;
-  letter-spacing: 0.05em;
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .tpi-check-table td {
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 0.85rem;
   border-bottom: 1px solid #f1f5f9;
   vertical-align: middle;
-  white-space: nowrap;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+  color: #374151;
+}
+
+.tpi-check-table tr:last-child td {
+  border-bottom: none;
 }
 
 .tpi-check-table tr:hover {
@@ -485,15 +544,31 @@
 .doc-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  border-bottom: 2px solid #000000;
+  gap: 14px;
+  border-bottom: 2.5px solid #1e3a8a;
   padding-bottom: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
+}
+
+.doc-logo-box {
+  width: 62px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.doc-logo-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .doc-logo-circle {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   background: linear-gradient(135deg, #0284c7, #0369a1);
   color: #ffffff;
@@ -501,8 +576,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 900;
-  font-size: 14px;
-  letter-spacing: -0.5px;
+  font-size: 15px;
   border: 2px solid #075985;
 }
 
@@ -512,31 +586,43 @@
 }
 
 .doc-company-name {
-  font-size: 15pt;
+  font-size: 14.5pt;
   font-weight: 800;
-  color: #0f172a;
+  color: #1e3a8a;
   letter-spacing: 0.5px;
   margin: 0;
+  line-height: 1.2;
 }
 
 .doc-inspection-subtitle {
-  font-size: 9pt;
-  font-weight: 700;
-  color: #d97706;
-  letter-spacing: 1px;
-  margin: 2px 0;
+  font-size: 8.5pt;
+  font-weight: 800;
+  color: #c2410c;
+  letter-spacing: 0.8px;
+  margin: 3px 0 2px;
+  text-transform: uppercase;
 }
 
 .doc-address {
-  font-size: 7.5pt;
+  font-size: 7.2pt;
   color: #1e293b;
   margin: 1px 0;
+  font-weight: 600;
 }
 
 .doc-contacts {
-  font-size: 7.5pt;
+  font-size: 7.2pt;
   color: #1e293b;
   margin: 1px 0;
+  font-weight: 600;
+}
+
+/* Controlled Doc Top Bar */
+.doc-controlled-bar {
+  font-size: 7pt;
+  color: #475569;
+  text-align: center;
+  margin-bottom: 4px;
   font-weight: 600;
 }
 
@@ -545,30 +631,32 @@
   width: 100%;
   border-collapse: collapse;
   margin-bottom: 6px;
-  font-size: 8.5pt;
+  font-size: 8pt;
 }
 
 .doc-meta-table td, 
 .doc-meta-table th {
   border: 1px solid #000000;
-  padding: 4px 6px;
+  padding: 3.5px 6px;
 }
 
 .doc-meta-table .label-cell {
-  background-color: #f1f5f9;
+  background-color: #f8fafc;
   font-weight: 700;
+  color: #1e3a8a;
   width: 18%;
 }
 
 .doc-meta-table .val-cell {
   width: 32%;
+  color: #0f172a;
 }
 
-/* Particulars Table */
+/* Section Heading (Dark Blue Banner) */
 .doc-section-heading {
   background-color: #1e3a8a;
   color: #ffffff;
-  font-size: 8.5pt;
+  font-size: 8pt;
   font-weight: 800;
   padding: 4px 8px;
   letter-spacing: 0.5px;
@@ -576,52 +664,111 @@
   margin-bottom: 0;
   border: 1px solid #000000;
   border-bottom: none;
+  text-transform: uppercase;
+}
+
+/* Equipment / Inspection Particulars with Right-Side Inspection Photo */
+.doc-particulars-container {
+  display: flex;
+  border: 1px solid #000000;
+  margin-bottom: 6px;
+  page-break-inside: avoid;
+}
+
+.doc-particulars-container .doc-particulars-table {
+  flex: 1;
+  margin-bottom: 0;
+  border: none;
+}
+
+.doc-particulars-container .doc-particulars-table td {
+  border-top: none;
+  border-left: none;
+  border-right: 1px solid #000000;
+  border-bottom: 1px solid #000000;
+  padding: 3.5px 6px;
+}
+
+.doc-particulars-container .doc-particulars-table tr:last-child td {
+  border-bottom: none;
 }
 
 .doc-particulars-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 8pt;
-  margin-bottom: 6px;
-}
-
-.doc-particulars-table td {
-  border: 1px solid #000000;
-  padding: 3.5px 6px;
+  font-size: 7.8pt;
 }
 
 .doc-particulars-table .p-label {
   font-weight: 700;
   background-color: #f8fafc;
-  width: 38%;
+  color: #1e3a8a;
+  width: 44%;
 }
 
 .doc-particulars-table .p-val {
-  width: 62%;
+  width: 56%;
   font-weight: 600;
+  color: #0f172a;
+}
+
+.doc-particulars-photo-box {
+  width: 38%;
+  min-width: 220px;
+  max-width: 280px;
+  background-color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+  border-left: 1px solid #000000;
+}
+
+.doc-particulars-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  min-height: 180px;
+  max-height: 250px;
+}
+
+.doc-particulars-photo-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  color: #94a3b8;
+  font-size: 8pt;
+  font-weight: 600;
+  text-align: center;
 }
 
 /* Condition / Checkpoints Table */
 .doc-checklist-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 8pt;
+  font-size: 7.8pt;
   margin-bottom: 6px;
 }
 
 .doc-checklist-table th {
-  background-color: #0f172a;
+  background-color: #1e293b;
   color: #ffffff;
   border: 1px solid #000000;
   padding: 4px 6px;
-  font-size: 8pt;
+  font-size: 7.8pt;
   font-weight: 700;
   text-align: center;
 }
 
 .doc-checklist-table td {
   border: 1px solid #000000;
-  padding: 3.5px 6px;
+  padding: 3.2px 6px;
+  color: #0f172a;
 }
 
 .doc-checklist-table .sno-col {
@@ -638,7 +785,7 @@
 .doc-checklist-table .result-col {
   width: 18%;
   text-align: center;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .doc-checklist-table .remarks-col {
@@ -646,7 +793,23 @@
   font-size: 7.5pt;
 }
 
-/* Assessment Box */
+/* Checkpoint Result & Remarks Highlights */
+.doc-res-not-ok {
+  color: #dc2626 !important;
+  font-weight: 800 !important;
+}
+
+.doc-remark-not-ok {
+  color: #dc2626 !important;
+  font-weight: 700 !important;
+}
+
+.doc-res-ok {
+  color: #0f172a !important;
+  font-weight: 600 !important;
+}
+
+/* Overall Assessment Box */
 .doc-assessment-box {
   border: 1px solid #000000;
   font-size: 8pt;
@@ -662,38 +825,86 @@
   border-bottom: none;
 }
 
-.doc-assessment-label {
-  width: 20%;
-  background-color: #f1f5f9;
-  font-weight: 700;
-  padding: 4px 6px;
-  border-right: 1px solid #000000;
-}
-
-.doc-assessment-content {
-  flex: 1;
-  padding: 4px 6px;
-  display: flex;
+.doc-checkbox-group {
+  display: inline-flex;
   align-items: center;
-  gap: 15px;
+  gap: 14px;
 }
 
-.doc-checkbox-item {
+.doc-checkbox-label {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   font-weight: 700;
+  font-size: 7.8pt;
+  color: #0f172a;
 }
 
 .doc-checkbox-box {
-  width: 12px;
-  height: 12px;
+  font-size: 11pt;
+  line-height: 1;
+}
+
+/* Remarks Defect Photos Section & Gallery */
+.doc-defects-section {
+  margin-top: 6px;
+  margin-bottom: 8px;
+  page-break-inside: avoid;
+}
+
+.doc-defects-title {
+  font-size: 8pt;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 5px;
+  line-height: 1.3;
+}
+
+.doc-defects-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.doc-defect-card {
   border: 1px solid #000000;
-  display: inline-flex;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  page-break-inside: avoid;
+}
+
+.doc-defect-img-wrap {
+  width: 100%;
+  height: 115px;
+  background: #f8fafc;
+  overflow: hidden;
+  display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 9px;
-  font-weight: 900;
+}
+
+.doc-defect-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.doc-defect-caption {
+  border-top: 1px solid #000000;
+  padding: 3px 4px;
+  font-size: 7pt;
+  font-weight: 700;
+  text-align: center;
+  color: #0f172a;
+  background: #ffffff;
+  line-height: 1.25;
+  min-height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Sign-off Dual Box */
@@ -702,21 +913,22 @@
   border-collapse: collapse;
   font-size: 8pt;
   margin-bottom: 8px;
+  page-break-inside: avoid;
 }
 
 .doc-signoff-table th {
-  background-color: #0f172a;
+  background-color: #1e293b;
   color: #ffffff;
   border: 1px solid #000000;
   padding: 4px 6px;
   font-size: 8pt;
+  font-weight: 700;
   text-align: left;
 }
 
 .doc-signoff-table td {
   border: 1px solid #000000;
-  padding: 4px 6px;
-  height: 22px;
+  padding: 6px 8px;
   vertical-align: top;
 }
 
@@ -730,8 +942,19 @@
   letter-spacing: 0.3px;
 }
 
+/* Page Break for Multi-page Reports */
+.doc-page-break {
+  page-break-before: always;
+  break-before: page;
+}
+
 /* Print Media Rules */
 @media print {
+  /* Surface the official print banner with company logo and letterhead */
+  .report-print-banner {
+    display: block !important;
+  }
+
   /* Hide non-printable navigation, sidebar, toolbars, and search filters */
   .sidebar,
   .top-header,
@@ -742,6 +965,8 @@
   .report-filter-card,
   .tpi-filter-box,
   .um-search-container,
+  .tpi-tabs-row,
+  .tpi-stats-grid,
   .tpi-input,
   .search-input,
   .report-search-input,
@@ -846,6 +1071,9 @@
   body:not(.tpi-print-mode) .tpi-check-table,
   body:not(.tpi-print-mode) .um-table {
     width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    table-layout: fixed !important;
     border-collapse: collapse !important;
   }
 
@@ -856,19 +1084,40 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     border: 1px solid #334155 !important;
-    font-size: 8pt !important;
+    font-size: 7.8pt !important;
     font-weight: 700 !important;
-    padding: 6px 8px !important;
-    white-space: nowrap !important;
+    padding: 6px 6px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
   }
 
   body:not(.tpi-print-mode) .tpi-check-table td,
   body:not(.tpi-print-mode) .um-table td {
     border: 1px solid #cbd5e1 !important;
     color: #0f172a !important;
-    font-size: 8pt !important;
-    padding: 6px 8px !important;
+    font-size: 7.8pt !important;
+    padding: 5px 6px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
   }
+
+  /* 8-Column Fixed Widths for Audit Reports on A4 Landscape (Total = 100%) */
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(1),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(1) { width: 4% !important; text-align: center !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(2),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(2) { width: 14% !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(3),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(3) { width: 22% !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(4),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(4) { width: 18% !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(5),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(5) { width: 14% !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(6),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(6) { width: 10% !important; text-align: center !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(7),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(7) { width: 9% !important; text-align: center !important; }
+  body:not(.tpi-print-mode) .tpi-check-table th:nth-child(8),
+  body:not(.tpi-print-mode) .tpi-check-table td:nth-child(8) { width: 9% !important; text-align: center !important; }
 
   body:not(.tpi-print-mode) .tpi-res-btn,
   body:not(.tpi-print-mode) .badge-status {
@@ -876,7 +1125,7 @@
     print-color-adjust: exact !important;
     border: 1px solid currentColor !important;
     font-size: 7pt !important;
-    padding: 2px 6px !important;
+    padding: 2px 4px !important;
   }
 
   body:not(.tpi-print-mode) tr {
@@ -884,7 +1133,16 @@
   }
 
   @page {
-    size: auto;
-    margin: 8mm;
+    size: landscape;
+    margin: 8mm 10mm;
+  }
+
+  @page iso-cert {
+    size: portrait;
+    margin: 6mm 8mm;
+  }
+
+  body.tpi-print-mode {
+    page: iso-cert;
   }
 }

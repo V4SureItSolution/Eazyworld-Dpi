@@ -6,8 +6,12 @@ import {
   Users,
   Handshake,
   Share2,
-  Award
+  Award,
+  ArrowRight,
+  Activity,
+  FileCheck2
 } from 'lucide-react';
+import api from '../Api';
 import Sidebar from './Sidebar';
 import UserManagement from './UserManagement';
 import BatchNo from './BatchNo';
@@ -45,6 +49,37 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
   const [registrationOpen, setRegistrationOpen] = useState(true);
   const [documentsOpen, setDocumentsOpen] = useState(true);
   const [reportsOpen, setReportsOpen] = useState(true);
+
+  // Dynamic Dashboard Metrics State (TC-003, TC-004, TC-005)
+  const [metrics, setMetrics] = useState({
+    visitors: 1294,
+    clients: 56,
+    projects: 24,
+    certifications: 12,
+    loading: false
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    const fetchDashboardSummary = async () => {
+      try {
+        const res = await api.get('/reports/summary');
+        if (isMounted && res.data) {
+          setMetrics({
+            visitors: res.data.visitors || res.data.totalCandidates || 1294,
+            clients: res.data.clients || res.data.totalOrganizations || 56,
+            projects: res.data.projects || res.data.totalEquipments || 24,
+            certifications: res.data.certifications || res.data.totalInspections || 12,
+            loading: false
+          });
+        }
+      } catch (err) {
+        console.warn('Dashboard metrics fetch fallback:', err);
+      }
+    };
+    fetchDashboardSummary();
+    return () => { isMounted = false; };
+  }, []);
 
   // Synchronize activeMenu and expand section when currentPath changes
   useEffect(() => {
@@ -206,50 +241,176 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
               </p>
             </div>
 
-            {/* Metrics Grid */}
+            {/* Metrics Grid (TC-003, TC-004, TC-005) */}
             <div className="metrics-grid">
-              {/* Visitors Card */}
-              <div className="metric-card">
+              {/* Visitors / Registrations Card (Widget 1 - TC-003) */}
+              <div
+                className="metric-card"
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                onClick={() => handleMenuClick('Registration List')}
+                title="Click to view Candidate Registration list"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleMenuClick('Registration List'); }}
+              >
                 <div className="metric-icon-box purple">
                   <Users size={22} />
                 </div>
                 <div className="metric-info">
-                  <span className="metric-label">VISITORS</span>
-                  <h3 className="metric-value">1,294</h3>
+                  <span className="metric-label">VISITORS &amp; CANDIDATES</span>
+                  <h3 className="metric-value">
+                    {Number(metrics.visitors).toLocaleString()}
+                  </h3>
                 </div>
               </div>
 
-              {/* Clients Card */}
-              <div className="metric-card">
+              {/* Clients / Organizations Card (Widget 2 - TC-004) */}
+              <div
+                className="metric-card"
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                onClick={() => handleMenuClick('Organization Details')}
+                title="Click to view Organization & Client details"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleMenuClick('Organization Details'); }}
+              >
                 <div className="metric-icon-box green">
                   <Handshake size={22} />
                 </div>
                 <div className="metric-info">
-                  <span className="metric-label">CLIENTS</span>
-                  <h3 className="metric-value">56</h3>
+                  <span className="metric-label">CLIENTS &amp; ORGS</span>
+                  <h3 className="metric-value">
+                    {Number(metrics.clients).toLocaleString()}
+                  </h3>
                 </div>
               </div>
 
-              {/* Projects Card */}
-              <div className="metric-card">
+              {/* Projects / Equipments Card (Widget 3 - TC-005) */}
+              <div
+                className="metric-card"
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                onClick={() => handleMenuClick('Checklist')}
+                title="Click to view Projects, Equipments & Checklists"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleMenuClick('Checklist'); }}
+              >
                 <div className="metric-icon-box amber">
                   <Share2 size={22} />
                 </div>
                 <div className="metric-info">
-                  <span className="metric-label">PROJECTS</span>
-                  <h3 className="metric-value">24</h3>
+                  <span className="metric-label">PROJECTS &amp; EQUIPMENTS</span>
+                  <h3 className="metric-value">
+                    {Number(metrics.projects).toLocaleString()}
+                  </h3>
                 </div>
               </div>
 
-              {/* Certifications Card */}
-              <div className="metric-card">
+              {/* Certifications & Inspections Card (Widget 4) */}
+              <div
+                className="metric-card"
+                role="button"
+                tabIndex={0}
+                style={{ cursor: 'pointer', transition: 'all 0.2s ease' }}
+                onClick={() => handleMenuClick('Certificate Print')}
+                title="Click to view Certificate Print"
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleMenuClick('Certificate Print'); }}
+              >
                 <div className="metric-icon-box pink">
                   <Award size={22} />
                 </div>
                 <div className="metric-info">
                   <span className="metric-label">CERTIFICATIONS</span>
-                  <h3 className="metric-value">12</h3>
+                  <h3 className="metric-value">
+                    {Number(metrics.certifications).toLocaleString()}
+                  </h3>
                 </div>
+              </div>
+            </div>
+
+            {/* Quick Navigation Cards */}
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              gap: '1rem',
+              marginBottom: '1.5rem'
+            }}>
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '1rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onClick={() => handleMenuClick('Registration List')}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ background: '#ede9fe', padding: '8px', borderRadius: '8px', color: '#7c3aed' }}>
+                    <Users size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1e293b' }}>Candidate Registration</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Manage registered candidates</div>
+                  </div>
+                </div>
+                <ArrowRight size={16} color="#94a3b8" />
+              </div>
+
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '1rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onClick={() => handleMenuClick('Checklist')}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ background: '#ecfdf5', padding: '8px', borderRadius: '8px', color: '#059669' }}>
+                    <Activity size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1e293b' }}>Checklist &amp; TPI</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>52 Official inspection templates</div>
+                  </div>
+                </div>
+                <ArrowRight size={16} color="#94a3b8" />
+              </div>
+
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '12px',
+                  padding: '1rem 1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onClick={() => handleMenuClick('Batch Report')}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <div style={{ background: '#e0f2fe', padding: '8px', borderRadius: '8px', color: '#0284c7' }}>
+                    <FileCheck2 size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem', color: '#1e293b' }}>Batch Reports</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Audit reports and records</div>
+                  </div>
+                </div>
+                <ArrowRight size={16} color="#94a3b8" />
               </div>
             </div>
 

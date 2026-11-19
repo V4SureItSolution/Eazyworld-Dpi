@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, AlertTriangle, Filter } from 'lucide-react';
+import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, XCircle, Filter, Calendar } from 'lucide-react';
 import api from '../Api';
 import { downloadCSV } from '../utils/exportCsv';
 import InspectionCertificateModal from './InspectionCertificateModal';
+import { EW_LOGO_BASE64 } from '../constants/ewLogo';
 import './TpiInspection.css';
 
 const MonthlyReport = () => {
@@ -66,7 +67,7 @@ const MonthlyReport = () => {
     fetchReport('ALL', '', '', false);
   }, [loadOrganizations, fetchReport]);
 
-  const handleViewReport = () => {
+  const handleShowReport = () => {
     fetchReport(selectedOrg, fromDate, toDate, true);
   };
 
@@ -91,7 +92,9 @@ const MonthlyReport = () => {
       (c.batchNo && c.batchNo.toLowerCase().includes(q)) ||
       (c.name && c.name.toLowerCase().includes(q)) ||
       (c.company && c.company.toLowerCase().includes(q)) ||
-      (c.designation && c.designation.toLowerCase().includes(q))
+      (c.designation && c.designation.toLowerCase().includes(q)) ||
+      (c.mobile && c.mobile.toLowerCase().includes(q)) ||
+      (c.status && c.status.toLowerCase().includes(q))
     );
   }, [reportData.candidates, searchTerm]);
 
@@ -99,22 +102,20 @@ const MonthlyReport = () => {
     if (activeTab === 'candidates') {
       const rows = filteredCandidates.map((c, idx) => ({
         '#': idx + 1,
-        'Reg Code': c.regNo,
-        'Candidate Name': c.name,
-        'Batch No': c.batchNo || '—',
-        'Company': c.company || '—',
-        'Designation': c.designation || '—',
-        'Contact / Mobile': c.mobile || c.aadharNo || '—',
-        'Registration Date': c.date || '—',
-        'Status': c.status || 'Active'
+        'Inspection Code': c.regNo,
+        'Document & Equipment': `${c.name} (${c.batchNo || '—'})`,
+        'Customer Name': c.company || '—',
+        'Site Location': c.designation || '—',
+        'Asset / Serial No': c.mobile || c.aadharNo || '—',
+        'Inspection Date': c.date || '—',
+        'Overall Verdict': c.status || 'Active'
       }));
       downloadCSV(rows, 'Monthly_Report_Candidates');
     } else {
       const rows = filteredInspections.map((i, idx) => ({
         '#': idx + 1,
         'Inspection Code': i.inspectionCode,
-        'Document No': i.documentNo,
-        'Equipment / Title': i.documentTitle,
+        'Document & Equipment': `${i.documentTitle} (${i.documentNo})`,
         'Customer Name': i.customerName || '—',
         'Site Location': i.siteLocation || '—',
         'Asset / Serial No': i.assetCode || '—',
@@ -126,8 +127,11 @@ const MonthlyReport = () => {
   };
 
   return (
-    <div className="tpi-container">
-      {/* Header Row */}
+    <div className="tpi-container tpi-report-view" style={{ paddingBottom: '4.5rem' }}>
+      {/* Toast Notification (Batch Report Style) */}
+      {notification && <div className="tpi-notification">{notification}</div>}
+
+      {/* Header Row (Batch Report Style) */}
       <div className="tpi-header-row">
         <div>
           <h1 className="tpi-title">Monthly Analytics Report</h1>
@@ -140,7 +144,7 @@ const MonthlyReport = () => {
             type="button"
             className="tpi-btn tpi-btn-secondary"
             onClick={handleExportCSV}
-            title="Download active records as CSV"
+            title="Download CSV"
           >
             <Download size={16} />
             <span>Export CSV</span>
@@ -157,20 +161,6 @@ const MonthlyReport = () => {
         </div>
       </div>
 
-      {notification && (
-        <div style={{
-          padding: '0.75rem 1.25rem',
-          backgroundColor: '#f0fdf4',
-          color: '#16a34a',
-          border: '1px solid #bbf7d0',
-          borderRadius: '8px',
-          fontSize: '0.9rem',
-          fontWeight: 600
-        }}>
-          {notification}
-        </div>
-      )}
-
       {errorMsg && (
         <div style={{
           padding: '0.75rem 1.25rem',
@@ -185,17 +175,17 @@ const MonthlyReport = () => {
         </div>
       )}
 
-      {/* Filter Card */}
-      <div className="tpi-card" style={{ padding: '1.25rem 1.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '240px', flex: 1 }}>
+      {/* Filter Card (Batch Report Style) */}
+      <div className="tpi-card report-filter-card" style={{ padding: '1.25rem 1.5rem', marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '240px', flex: '1 1 240px' }}>
             <Filter size={18} color="#6b7280" />
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151' }}>Organization:</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>Organization:</span>
             <select
               className="tpi-select"
               value={selectedOrg}
               onChange={(e) => setSelectedOrg(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, height: '38px', boxSizing: 'border-box' }}
             >
               <option value="ALL">All Organizations</option>
               {organizations.map((o) => (
@@ -206,51 +196,110 @@ const MonthlyReport = () => {
             </select>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '180px' }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151' }}>From:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '190px', flex: '0 1 190px' }}>
+            <Calendar size={18} color="#6b7280" />
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>From:</span>
             <input
               type="date"
               className="tpi-input"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, height: '38px', boxSizing: 'border-box', padding: '0 0.5rem' }}
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '180px' }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151' }}>To:</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: '190px', flex: '0 1 190px' }}>
+            <Calendar size={18} color="#6b7280" />
+            <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>To:</span>
             <input
               type="date"
               className="tpi-input"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              style={{ flex: 1 }}
+              style={{ flex: 1, height: '38px', boxSizing: 'border-box', padding: '0 0.5rem' }}
             />
           </div>
 
-          <div style={{ minWidth: '200px', flex: 1 }}>
+          <div style={{ minWidth: '220px', flex: '1 1 220px' }}>
             <input
               type="text"
               className="tpi-input"
-              placeholder="Quick search in results..."
+              placeholder="Search code, title, customer, site..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              style={{ width: '100%' }}
+              style={{ width: '100%', height: '38px', boxSizing: 'border-box' }}
             />
           </div>
 
           <button
             type="button"
             className="tpi-btn tpi-btn-primary"
-            onClick={handleViewReport}
+            onClick={handleShowReport}
             disabled={loading}
+            style={{ height: '38px', display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap', padding: '0 1.25rem' }}
           >
-            {loading ? 'Loading...' : 'View Report'}
+            {loading ? 'Loading...' : 'Show Report'}
           </button>
         </div>
       </div>
 
-      {/* Stat Cards */}
+      {/* Official Print Letterhead Banner (Visible exclusively when printed) */}
+      <div className="report-print-banner">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '2px solid #1e3a8a', paddingBottom: '10px', marginBottom: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            {EW_LOGO_BASE64 && (
+              <img
+                src={EW_LOGO_BASE64}
+                alt="Eazyworld Logo"
+                style={{ height: '46px', width: 'auto', objectFit: 'contain' }}
+              />
+            )}
+            <div>
+              <div style={{ fontSize: '12pt', fontWeight: 800, color: '#1e3a8a', letterSpacing: '0.03em', textTransform: 'uppercase', lineHeight: 1.2 }}>
+                Eazyworld EHS Engineering Private Limited
+              </div>
+              <div style={{ fontSize: '8pt', fontWeight: 700, color: '#1e293b', marginTop: '2px' }}>
+                THIRD PARTY INSPECTION &amp; SAFETY AUDIT DIVISION
+              </div>
+              <div style={{ fontSize: '7pt', color: '#64748b' }}>
+                Sri Sakthi Sai Flats, No.27/2, B-4 Thiruvengadam Street, Perambur, Chennai - 600011 | Mob: 9025321004 | Email: director@eazyworldehsengineering.com
+              </div>
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '11pt', fontWeight: 800, color: '#0f172a', textTransform: 'uppercase' }}>
+              Monthly Analytics Report
+            </div>
+            <div style={{ fontSize: '7.5pt', color: '#64748b', marginTop: '2px' }}>
+              Generated: {new Date().toLocaleDateString('en-GB')} {new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+            </div>
+            <div style={{ fontSize: '7.5pt', fontWeight: 600, color: '#1e3a8a' }}>
+              Status: OFFICIAL AUDIT RECORD
+            </div>
+          </div>
+        </div>
+
+        {/* Audit Filter Scope & KPI Summary Strip */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '6px 12px', fontSize: '7.5pt', marginBottom: '12px' }}>
+          <div>
+            <strong>Organization:</strong> {selectedOrg === 'ALL' ? 'All Organizations' : selectedOrg}
+            <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
+            <strong>Date Range:</strong> {fromDate || 'Start'} to {toDate || 'Present'}
+            <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
+            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : filteredCandidates.length}
+          </div>
+          {reportData.summary && (
+            <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
+              <span>Total Inspections: {reportData.summary.totalInspections}</span>
+              <span style={{ color: '#15803d' }}>Acceptable: {reportData.summary.acceptableCount}</span>
+              <span style={{ color: '#b91c1c' }}>Conditional/Not OK: {(reportData.summary.conditionalCount || 0) + (reportData.summary.notAcceptableCount || 0)}</span>
+              <span style={{ color: '#0369a1' }}>Candidates: {reportData.summary.totalCandidates}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* KPI Stats Grid (Batch Report Style) */}
       {reportData.summary && (
         <div className="tpi-stats-grid">
           <div className="tpi-stat-card">
@@ -273,7 +322,7 @@ const MonthlyReport = () => {
           </div>
           <div className="tpi-stat-card">
             <div className="tpi-stat-icon red">
-              <AlertTriangle size={22} />
+              <XCircle size={22} />
             </div>
             <div>
               <div className="tpi-stat-val" style={{ color: '#dc2626' }}>
@@ -294,8 +343,8 @@ const MonthlyReport = () => {
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '8px' }}>
+      {/* View Switcher Tabs (Batch Report Style Button Pills) */}
+      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px' }}>
         <button
           type="button"
           className={`tpi-btn ${activeTab === 'inspections' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
@@ -312,7 +361,7 @@ const MonthlyReport = () => {
         </button>
       </div>
 
-      {/* Results Card (Exact Match to Photo) */}
+      {/* Results Card (Exact Batch Report UI & 9-Column Layout) */}
       {activeTab === 'inspections' && (
         <div className="tpi-card">
           <div className="tpi-card-header">
@@ -320,21 +369,23 @@ const MonthlyReport = () => {
               <ShieldCheck size={20} color="#584bf7" />
               <span>Inspection Log &amp; Records ({filteredInspections.length})</span>
             </h2>
-            <span className="tpi-badge-doc">52 Official Templates Active</span>
+            <span className="tpi-badge-doc">
+              {selectedOrg === 'ALL' ? '52 Official Templates Active' : `${selectedOrg} Active`}
+            </span>
           </div>
 
-          <div className="tpi-table-container">
+          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
             <table className="tpi-check-table">
               <thead>
                 <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>#</th>
+                  <th style={{ width: '45px', textAlign: 'center' }}>#</th>
                   <th>INSPECTION CODE</th>
                   <th>DOCUMENT &amp; EQUIPMENT</th>
                   <th>CUSTOMER NAME</th>
                   <th>SITE LOCATION</th>
-                  <th>ASSET / SERIAL NO</th>
-                  <th>INSPECTION DATE</th>
-                  <th>OVERALL VERDICT</th>
+                  <th style={{ textAlign: 'center' }}>ASSET / SERIAL NO</th>
+                  <th style={{ textAlign: 'center' }}>INSPECTION DATE</th>
+                  <th style={{ textAlign: 'center' }}>OVERALL VERDICT</th>
                   <th style={{ textAlign: 'center' }}>ACTIONS</th>
                 </tr>
               </thead>
@@ -362,21 +413,27 @@ const MonthlyReport = () => {
                       </td>
                       <td>
                         <div>
-                          <strong style={{ color: '#111827' }}>{insp.documentTitle}</strong>
+                          <strong style={{ color: '#111827', display: 'block', fontSize: '0.85rem' }}>{insp.documentTitle}</strong>
                           <div style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
                             {insp.documentNo}
                           </div>
                         </div>
                       </td>
-                      <td style={{ fontWeight: 600, color: '#374151' }}>{insp.customerName || '—'}</td>
-                      <td style={{ color: '#6b7280' }}>{insp.siteLocation || '—'}</td>
-                      <td>
+                      <td style={{ fontWeight: 600, color: '#374151' }}>
+                        {insp.customerName || '—'}
+                      </td>
+                      <td style={{ color: '#6b7280' }}>
+                        {insp.siteLocation || '—'}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
                         <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', color: '#334155' }}>
                           {insp.assetCode || '—'}
                         </code>
                       </td>
-                      <td style={{ color: '#374151', fontSize: '0.85rem' }}>{insp.inspectionDate || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center', color: '#374151', fontSize: '0.825rem' }}>
+                        {insp.inspectionDate || '—'}
+                      </td>
+                      <td style={{ textAlign: 'center' }}>
                         <span
                           className={`tpi-res-btn ${
                             insp.overallStatus === 'ACCEPTABLE'
@@ -390,7 +447,7 @@ const MonthlyReport = () => {
                           {insp.overallStatus}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                           <button
                             type="button"
@@ -421,31 +478,31 @@ const MonthlyReport = () => {
         </div>
       )}
 
-      {/* Candidate Registrations Tab (Exact Match to Photo) */}
+      {/* Candidate Registrations Tab (Exact Batch Report UI & 9-Column Layout) */}
       {activeTab === 'candidates' && (
-        <div className="tpi-card">
+        <div className="tpi-card tpi-report-results-card" style={{ marginBottom: '2.5rem' }}>
           <div className="tpi-card-header">
             <h2 className="tpi-card-title">
               <ShieldCheck size={20} color="#584bf7" />
-              <span>Candidate Enrollment Records ({filteredCandidates.length})</span>
+              <span>Inspection Log &amp; Records ({filteredCandidates.length})</span>
             </h2>
             <span className="tpi-badge-doc">
               {selectedOrg === 'ALL' ? 'All Organizations Active' : `${selectedOrg} Active`}
             </span>
           </div>
 
-          <div className="tpi-table-container">
+          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
             <table className="tpi-check-table">
               <thead>
                 <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>#</th>
-                  <th>REGISTRATION CODE</th>
-                  <th>CANDIDATE &amp; BATCH</th>
-                  <th>COMPANY / SPONSOR</th>
-                  <th>DESIGNATION / ROLE</th>
-                  <th>CONTACT / MOBILE</th>
-                  <th>REGISTRATION DATE</th>
-                  <th>STATUS</th>
+                  <th style={{ width: '45px', textAlign: 'center' }}>#</th>
+                  <th>INSPECTION CODE</th>
+                  <th>DOCUMENT &amp; EQUIPMENT</th>
+                  <th>CUSTOMER NAME</th>
+                  <th>SITE LOCATION</th>
+                  <th style={{ textAlign: 'center' }}>ASSET / SERIAL NO</th>
+                  <th style={{ textAlign: 'center' }}>INSPECTION DATE</th>
+                  <th style={{ textAlign: 'center' }}>OVERALL VERDICT</th>
                   <th style={{ textAlign: 'center' }}>ACTIONS</th>
                 </tr>
               </thead>
@@ -465,7 +522,7 @@ const MonthlyReport = () => {
                 ) : (
                   filteredCandidates.map((cand, idx) => (
                     <tr key={cand.id || idx}>
-                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{idx + 1}</td>
+                      <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', width: '45px' }}>{idx + 1}</td>
                       <td>
                         <span style={{ fontWeight: 700, color: '#1e3a8a', letterSpacing: '0.02em' }}>
                           {cand.regNo}
@@ -473,7 +530,7 @@ const MonthlyReport = () => {
                       </td>
                       <td>
                         <div>
-                          <strong style={{ color: '#111827' }}>{cand.name}</strong>
+                          <strong style={{ color: '#111827', display: 'block', fontSize: '0.85rem' }}>{cand.name}</strong>
                           <div style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
                             {cand.batchNo || '—'}
                           </div>
@@ -481,13 +538,13 @@ const MonthlyReport = () => {
                       </td>
                       <td style={{ fontWeight: 600, color: '#374151' }}>{cand.company || '—'}</td>
                       <td style={{ color: '#6b7280' }}>{cand.designation || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', color: '#334155' }}>
                           {cand.mobile || cand.aadharNo || '—'}
                         </code>
                       </td>
-                      <td style={{ color: '#374151', fontSize: '0.85rem' }}>{cand.date || '—'}</td>
-                      <td>
+                      <td style={{ textAlign: 'center', color: '#374151', fontSize: '0.825rem' }}>{cand.date || '—'}</td>
+                      <td style={{ textAlign: 'center' }}>
                         <span
                           className={`tpi-res-btn ${
                             (cand.status || 'Active').toLowerCase() === 'active' ? 'ok active' : 'not-ok active'
@@ -497,7 +554,7 @@ const MonthlyReport = () => {
                           {(cand.status || 'Active').toUpperCase() === 'ACTIVE' ? 'ACCEPTABLE' : (cand.status || 'Active').toUpperCase()}
                         </span>
                       </td>
-                      <td>
+                      <td style={{ textAlign: 'center' }}>
                         <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
                           <button
                             type="button"
