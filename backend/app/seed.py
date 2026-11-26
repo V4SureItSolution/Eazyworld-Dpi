@@ -4,7 +4,7 @@ from app.extensions import db
 from app.models import (
     User, BatchNo, OrganizationDetail, CompanyInfo,
     Trainer, WorkLocation, Project, DrivingLicense, Candidate,
-    Equipment, TpiInspection, RenewalRecord
+    Equipment, TpiInspection, TpiInspectionRecord, RenewalRecord
 )
 
 def sync_missing_columns():

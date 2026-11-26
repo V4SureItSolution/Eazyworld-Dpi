@@ -21,6 +21,7 @@ export const ROUTE_CONFIG = {
 
   // Registration Section
   "/registration-list": { menu: "Registration List", title: "Candidate Registration", section: "registration" },
+  "/tpi-inspection": { menu: "TPI Inspection", title: "TPI Inspection", section: "registration" },
   "/equipments": { menu: "Equipments", title: "Equipments", section: "registration" },
   "/checklist": { menu: "Checklist", title: "Checklist", section: "registration" },
 
@@ -72,11 +73,6 @@ export const resolveCurrentRoute = (pathname) => {
   // Base /dashboard
   if (normalized === "/dashboard") {
     return { ...ROUTE_CONFIG["/dashboard"], path: "/dashboard" };
-  }
-
-  // Legacy /tpi-inspection URL -> maps to Checklist
-  if (normalized === "/tpi-inspection" || normalized === "/dashboard/tpi-inspection") {
-    return { ...ROUTE_CONFIG["/checklist"], path: "/checklist" };
   }
 
   return null;

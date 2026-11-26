@@ -2,6 +2,45 @@ import json
 from datetime import datetime
 from app.extensions import db
 
+
+class TpiInspectionRecord(db.Model):
+    """Flat TPI Inspection record matching the Excel sheet columns."""
+    __tablename__ = "tpi_inspection_records"
+
+    id = db.Column(db.Integer, primary_key=True)
+    sl_no = db.Column(db.Integer, nullable=True)
+    inspection_date = db.Column(db.String(50), default="")
+    due_date = db.Column(db.String(50), default="")
+    batch_no = db.Column(db.String(100), default="")
+    package = db.Column(db.String(255), default="")
+    site = db.Column(db.String(255), default="")
+    description = db.Column(db.Text, default="")
+    equipment_serial_number = db.Column(db.String(255), default="")
+    quantity = db.Column(db.String(50), default="")
+    certification_link = db.Column(db.Text, default="")
+    certificate_number = db.Column(db.String(255), default="")
+    remarks = db.Column(db.Text, default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "sl_no": self.sl_no,
+            "inspection_date": self.inspection_date,
+            "due_date": self.due_date,
+            "batch_no": self.batch_no,
+            "package": self.package,
+            "site": self.site,
+            "description": self.description,
+            "equipment_serial_number": self.equipment_serial_number,
+            "quantity": self.quantity,
+            "certification_link": self.certification_link,
+            "certificate_number": self.certificate_number,
+            "remarks": self.remarks,
+            "created_at": self.created_at.isoformat() if self.created_at else ""
+        }
+
+
 class TpiInspection(db.Model):
     __tablename__ = "tpi_inspections"
 

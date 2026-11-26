@@ -499,6 +499,16 @@ const Sidebar = ({
               </div>
             )}
 
+            {isMatch('TPI Inspection') && (
+              <div
+                className={`sub-nav-item ${activeMenu === 'TPI Inspection' ? 'active' : ''}`}
+                onClick={() => onMenuClick('TPI Inspection')}
+              >
+                <span className="nav-icon"><CheckSquare size={16} /></span>
+                <span>TPI Inspection</span>
+              </div>
+            )}
+
             {isMatch('Equipments') && (
               <div
                 className={`sub-nav-item ${activeMenu === 'Equipments' ? 'active' : ''}`}

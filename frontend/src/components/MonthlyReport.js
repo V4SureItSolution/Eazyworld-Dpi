@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, XCircle, Filter, Calendar } from 'lucide-react';
+import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, XCircle, Filter, Calendar, FileSpreadsheet, ExternalLink } from 'lucide-react';
 import api from '../Api';
 import { downloadCSV } from '../utils/exportCsv';
 import InspectionCertificateModal from './InspectionCertificateModal';
@@ -12,7 +12,8 @@ const MonthlyReport = () => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [reportData, setReportData] = useState({ candidates: [], inspections: [], summary: null });
-  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'candidates'
+  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'candidates' | 'tpi-inspection'
+  const [tpiRecords, setTpiRecords] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -65,6 +66,10 @@ const MonthlyReport = () => {
   useEffect(() => {
     loadOrganizations();
     fetchReport('ALL', '', '', false);
+
+    api.get('/tpi/records')
+      .then(res => { if (Array.isArray(res.data)) setTpiRecords(res.data); })
+      .catch(() => {});
   }, [loadOrganizations, fetchReport]);
 
   const handleShowReport = () => {
@@ -98,6 +103,23 @@ const MonthlyReport = () => {
     );
   }, [reportData.candidates, searchTerm]);
 
+  const filteredTpiRecords = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    let result = tpiRecords;
+    if (fromDate) result = result.filter(r => r.inspection_date && r.inspection_date >= fromDate);
+    if (toDate) result = result.filter(r => r.inspection_date && r.inspection_date <= toDate);
+    if (!q) return result;
+    return result.filter(r =>
+      (r.description && r.description.toLowerCase().includes(q)) ||
+      (r.site && r.site.toLowerCase().includes(q)) ||
+      (r.batch_no && r.batch_no.toLowerCase().includes(q)) ||
+      (r.package && r.package.toLowerCase().includes(q)) ||
+      (r.equipment_serial_number && r.equipment_serial_number.toLowerCase().includes(q)) ||
+      (r.certificate_number && r.certificate_number.toLowerCase().includes(q)) ||
+      (r.remarks && r.remarks.toLowerCase().includes(q))
+    );
+  }, [tpiRecords, searchTerm, fromDate, toDate]);
+
   const handleExportCSV = () => {
     if (activeTab === 'candidates') {
       const rows = filteredCandidates.map((c, idx) => ({
@@ -111,6 +133,23 @@ const MonthlyReport = () => {
         'Overall Verdict': c.status || 'Active'
       }));
       downloadCSV(rows, 'Monthly_Report_Candidates');
+    } else if (activeTab === 'tpi-inspection') {
+      const rows = filteredTpiRecords.map((r, idx) => ({
+        '#': idx + 1,
+        'Sl. No.': r.sl_no || idx + 1,
+        'Inspection Date': r.inspection_date || '—',
+        'Due Date': r.due_date || '—',
+        'Batch No.': r.batch_no || '—',
+        'Package': r.package || '—',
+        'Site': r.site || '—',
+        'Description': r.description || '—',
+        'Equipment Serial Number': r.equipment_serial_number || '—',
+        'Quantity': r.quantity || '—',
+        'Certificate Number': r.certificate_number || '—',
+        'Certification Link': r.certification_link || '—',
+        'Remarks': r.remarks || '—'
+      }));
+      downloadCSV(rows, 'Monthly_Report_TPI_Inspection');
     } else {
       const rows = filteredInspections.map((i, idx) => ({
         '#': idx + 1,
@@ -286,7 +325,7 @@ const MonthlyReport = () => {
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
             <strong>Date Range:</strong> {fromDate || 'Start'} to {toDate || 'Present'}
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
-            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : filteredCandidates.length}
+            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : activeTab === 'tpi-inspection' ? filteredTpiRecords.length : filteredCandidates.length}
           </div>
           {reportData.summary && (
             <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
@@ -358,6 +397,14 @@ const MonthlyReport = () => {
           onClick={() => setActiveTab('candidates')}
         >
           Candidate Registrations ({filteredCandidates.length})
+        </button>
+        <button
+          type="button"
+          className={`tpi-btn ${activeTab === 'tpi-inspection' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
+          onClick={() => setActiveTab('tpi-inspection')}
+        >
+          <FileSpreadsheet size={15} />
+          TPI Inspection ({filteredTpiRecords.length})
         </button>
       </div>
 
@@ -578,6 +625,97 @@ const MonthlyReport = () => {
                       </td>
                     </tr>
                   ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TPI Inspection Records Section */}
+      {activeTab === 'tpi-inspection' && (
+        <div className="tpi-card tpi-report-results-card" style={{ marginBottom: '2.5rem' }}>
+          <div className="tpi-card-header">
+            <h2 className="tpi-card-title">
+              <FileSpreadsheet size={20} color="#584bf7" />
+              <span>TPI Inspection Records ({filteredTpiRecords.length})</span>
+            </h2>
+            <span className="tpi-badge-doc">
+              {fromDate || toDate ? `${fromDate || 'Start'} → ${toDate || 'Present'}` : 'All Dates'}
+            </span>
+          </div>
+          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
+            <table className="tpi-check-table" style={{ minWidth: '1200px' }}>
+              <thead>
+                <tr>
+                  <th style={{ width: '50px', textAlign: 'center' }}>SL. NO.</th>
+                  <th>INSP. DATE</th>
+                  <th>DUE DATE</th>
+                  <th>BATCH NO.</th>
+                  <th>PACKAGE</th>
+                  <th>SITE</th>
+                  <th>DESCRIPTION</th>
+                  <th>SERIAL NO.</th>
+                  <th style={{ textAlign: 'center' }}>QTY</th>
+                  <th>CERT. NO.</th>
+                  <th>REMARKS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan="11" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
+                      Loading TPI inspection records...
+                    </td>
+                  </tr>
+                ) : filteredTpiRecords.length === 0 ? (
+                  <tr>
+                    <td colSpan="11" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
+                      No TPI inspection records found. Add records from the <strong>TPI Inspection</strong> module.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTpiRecords.map((rec, idx) => {
+                    const isOverdue = rec.due_date && new Date(rec.due_date) < new Date();
+                    return (
+                      <tr key={rec.id || idx}>
+                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{rec.sl_no || idx + 1}</td>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '0.825rem' }}>{rec.inspection_date || '—'}</td>
+                        <td style={{ whiteSpace: 'nowrap', fontSize: '0.825rem', color: isOverdue ? '#dc2626' : '#374151', fontWeight: isOverdue ? 700 : 400 }}>
+                          {rec.due_date || '—'}
+                        </td>
+                        <td>
+                          <span style={{ background: '#eef2ff', color: '#4338ca', padding: '2px 8px', borderRadius: '4px', fontSize: '0.78rem', fontWeight: 700 }}>
+                            {rec.batch_no || '—'}
+                          </span>
+                        </td>
+                        <td style={{ color: '#374151', fontSize: '0.825rem' }}>{rec.package || '—'}</td>
+                        <td style={{ fontWeight: 600, color: '#1e293b', fontSize: '0.825rem' }}>{rec.site || '—'}</td>
+                        <td style={{ fontSize: '0.825rem' }}>{rec.description || '—'}</td>
+                        <td>
+                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.78rem', color: '#334155' }}>
+                            {rec.equipment_serial_number || '—'}
+                          </code>
+                        </td>
+                        <td style={{ textAlign: 'center', fontSize: '0.825rem' }}>{rec.quantity || '—'}</td>
+                        <td style={{ fontSize: '0.82rem' }}>
+                          {rec.certification_link ? (
+                            <a
+                              href={rec.certification_link}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: '#2563eb', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600, fontSize: '0.78rem' }}
+                            >
+                              <ExternalLink size={13} />{rec.certificate_number || 'View'}
+                            </a>
+                          ) : (
+                            rec.certificate_number || '—'
+                          )}
+                        </td>
+                        <td style={{ color: '#6b7280', fontSize: '0.82rem' }}>{rec.remarks || '—'}</td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

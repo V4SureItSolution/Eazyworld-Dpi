@@ -24,6 +24,7 @@ import DrivingLicense from './DrivingLicense';
 import CandidateRegistration from './CandidateRegistration';
 import Equipments from './Equipments';
 import TpiInspection from './TpiInspection';
+import TpiInspectionModule from './TpiInspectionModule';
 import CertificatePrint from './CertificatePrint';
 import Renewal from './Renewal';
 import AttendanceSheet from './AttendanceSheet';
@@ -210,6 +211,8 @@ const Dashboard = ({ user, onLogout, currentPath }) => {
           <DrivingLicense />
         ) : activeMenu === 'Registration List' ? (
           <CandidateRegistration />
+        ) : activeMenu === 'TPI Inspection' ? (
+          <TpiInspectionModule />
         ) : activeMenu === 'Equipments' ? (
           <Equipments />
         ) : activeMenu === 'Checklist' ? (

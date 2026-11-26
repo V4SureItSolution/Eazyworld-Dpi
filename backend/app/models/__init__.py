@@ -10,7 +10,7 @@ from .master import (
 )
 from .candidate import Candidate
 from .equipment import Equipment
-from .inspection import TpiInspection
+from .inspection import TpiInspection, TpiInspectionRecord
 from .renewal import RenewalRecord
 
 __all__ = [
@@ -25,6 +25,7 @@ __all__ = [
     "Candidate",
     "Equipment",
     "TpiInspection",
+    "TpiInspectionRecord",
     "RenewalRecord"
 ]
 

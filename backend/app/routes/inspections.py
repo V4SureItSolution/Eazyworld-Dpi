@@ -2,7 +2,7 @@ import json
 import os
 from flask import jsonify, request
 from app.extensions import db
-from app.models import TpiInspection
+from app.models import TpiInspection, TpiInspectionRecord
 from . import main
 
 # ==============================================================================
@@ -231,3 +231,66 @@ def delete_tpi_inspection(inspection_id):
     db.session.commit()
     return jsonify({"message": "Inspection deleted successfully"}), 200
 
+
+# ==============================================================================
+# TPI INSPECTION RECORDS (Excel-based flat records)
+# ==============================================================================
+
+RECORD_FIELDS = [
+    "sl_no", "inspection_date", "due_date", "batch_no", "package",
+    "site", "description", "equipment_serial_number", "quantity",
+    "certification_link", "certificate_number", "remarks"
+]
+
+@main.route("/api/tpi/records", methods=["GET"])
+def get_tpi_records():
+    records = TpiInspectionRecord.query.order_by(TpiInspectionRecord.id.desc()).all()
+    return jsonify([r.to_dict() for r in records]), 200
+
+
+@main.route("/api/tpi/records", methods=["POST"])
+def create_tpi_record():
+    data = request.get_json() or {}
+    record = TpiInspectionRecord(**{f: data.get(f, "") for f in RECORD_FIELDS if f != "sl_no"})
+    record.sl_no = data.get("sl_no")
+    db.session.add(record)
+    db.session.commit()
+    return jsonify({"message": "Record saved", "record": record.to_dict()}), 201
+
+
+@main.route("/api/tpi/records/bulk", methods=["POST"])
+def bulk_create_tpi_records():
+    rows = request.get_json() or []
+    if not isinstance(rows, list):
+        return jsonify({"error": "Expected a list of records"}), 400
+    created = []
+    for data in rows:
+        record = TpiInspectionRecord(**{f: str(data.get(f, "") or "") for f in RECORD_FIELDS if f != "sl_no"})
+        record.sl_no = data.get("sl_no")
+        db.session.add(record)
+        created.append(record)
+    db.session.commit()
+    return jsonify({"message": f"{len(created)} records imported", "records": [r.to_dict() for r in created]}), 201
+
+
+@main.route("/api/tpi/records/<int:record_id>", methods=["PUT"])
+def update_tpi_record(record_id):
+    record = TpiInspectionRecord.query.get(record_id)
+    if not record:
+        return jsonify({"error": "Record not found"}), 404
+    data = request.get_json() or {}
+    for f in RECORD_FIELDS:
+        if f in data:
+            setattr(record, f, data[f])
+    db.session.commit()
+    return jsonify({"message": "Record updated", "record": record.to_dict()}), 200
+
+
+@main.route("/api/tpi/records/<int:record_id>", methods=["DELETE"])
+def delete_tpi_record(record_id):
+    record = TpiInspectionRecord.query.get(record_id)
+    if not record:
+        return jsonify({"error": "Record not found"}), 404
+    db.session.delete(record)
+    db.session.commit()
+    return jsonify({"message": "Record deleted"}), 200

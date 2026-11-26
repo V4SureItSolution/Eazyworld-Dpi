@@ -1146,3 +1146,23 @@
     page: iso-cert;
   }
 }
+
+/* Input validation error highlight */
+.tpi-input.input-error,
+.tpi-textarea.input-error {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+/* TPI Inspection Module – field validation */
+.tpi-input-error {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12) !important;
+}
+
+.tpi-field-error {
+  font-size: 0.75rem;
+  color: #dc2626;
+  font-weight: 600;
+  margin-top: 2px;
+}
