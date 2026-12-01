@@ -1,10 +1,9 @@
 import json
 from sqlalchemy import inspect, text
 from app.extensions import db
+import app.models  # noqa: F401 - ensure all models are registered on db.metadata
 from app.models import (
-    BatchNo, OrganizationDetail, CompanyInfo,
-    Trainer, WorkLocation, Project, DrivingLicense, Candidate,
-    Equipment, TpiInspection, TpiInspectionRecord, RenewalRecord
+    Candidate, Equipment, TpiInspection, RenewalRecord
 )
 
 def sync_missing_columns():
@@ -54,100 +53,6 @@ def sync_missing_columns():
 def seed_database():
     db.create_all()
     sync_missing_columns()
-
-    # 3. Seed Batch Numbers
-    if BatchNo.query.count() == 0:
-        batches_data = [
-            {"masId": 9104, "batchNo": "EW-2026-B01", "city": "CHENNAI", "status": "Active", "date": "01/09/2026"},
-            {"masId": 9105, "batchNo": "EW-2026-B02", "city": "COIMBATORE", "status": "Active", "date": "01/09/2026"},
-            {"masId": 9106, "batchNo": "EW-2026-B03", "city": "SRIPERUMBUDUR", "status": "Active", "date": "01/09/2026"},
-            {"masId": 9107, "batchNo": "EW-2026-B04", "city": "BANGALORE", "status": "Active", "date": "01/09/2026"},
-            {"masId": 9108, "batchNo": "EW-2026-B05", "city": "HYDERABAD", "status": "Active", "date": "01/09/2026"}
-        ]
-        for item in batches_data:
-            db.session.add(BatchNo(**item))
-        db.session.commit()
-
-    # 4. Seed Organization Details
-    if OrganizationDetail.query.count() == 0:
-        orgs_data = [
-            {"masId": 14, "name": "LARSEN & TOUBRO LIMITED", "code": "L&T-INFRA", "status": "Active", "date": "01/09/2026"},
-            {"masId": 15, "name": "HYUNDAI MOTOR INDIA LTD", "code": "HMIL-AUTO", "status": "Active", "date": "01/09/2026"},
-            {"masId": 16, "name": "TATA PROJECTS LIMITED", "code": "TPL-EPC", "status": "Active", "date": "01/09/2026"},
-            {"masId": 17, "name": "CHENNAI PORT TRUST", "code": "CPT-GOV", "status": "Active", "date": "01/09/2026"}
-        ]
-        for item in orgs_data:
-            db.session.add(OrganizationDetail(**item))
-        db.session.commit()
-
-    # 5. Seed Company Info
-    if CompanyInfo.query.count() == 0:
-        companies_data = [
-            {"name": "Eazyworld Engineering Solutions Pvt Ltd", "code": "EWS-001", "status": "Active"},
-            {"name": "Eazyworld Safety Academy", "code": "EWS-002", "status": "Active"}
-        ]
-        for item in companies_data:
-            db.session.add(CompanyInfo(**item))
-        db.session.commit()
-
-    # 6. Seed Trainers
-    if Trainer.query.count() == 0:
-        trainers_data = [
-            {"masId": 1, "name": "RAMA KRISHNAN", "code": "TR-01", "status": "Active", "date": "01/09/2026"},
-            {"masId": 2, "name": "SANTHOSH K", "code": "TR-02", "status": "Active", "date": "01/09/2026"},
-            {"masId": 3, "name": "ARUNACHALAM P", "code": "TR-03", "status": "Active", "date": "01/09/2026"},
-            {"masId": 4, "name": "PRAVEEN KUMAR", "code": "TR-04", "status": "Active", "date": "01/09/2026"}
-        ]
-        for item in trainers_data:
-            db.session.add(Trainer(**item))
-        db.session.commit()
-
-    # 7. Seed Work Locations
-    if WorkLocation.query.count() == 0:
-        locations_data = [
-            {"masId": 3, "locationName": "THOUSAND LIGHTS", "contractNo": "UAA 02", "incharge": "MR.BALA MURUGAN", "status": "Active", "date": "01/09/2026"},
-            {"masId": 6, "locationName": "SHENOY NAGAR", "contractNo": "UAA 05", "incharge": "MR.KARTHIKEYAN", "status": "Active", "date": "01/09/2026"},
-            {"masId": 8, "locationName": "CASTING YARD-THIRUVERKADU", "contractNo": "UAA 05", "incharge": "MR.VENUGOPAL REDDY", "status": "Active", "date": "01/09/2026"},
-            {"masId": 9, "locationName": "PACHAYAPPA COLLEGE", "contractNo": "UAA 04", "incharge": "MR.MUNIYANDI", "status": "Active", "date": "01/09/2026"},
-            {"masId": 12, "locationName": "LIC", "contractNo": "-", "incharge": "MR.JAISHANKAR", "status": "Active", "date": "01/09/2026"},
-            {"masId": 14, "locationName": "CENTRAL", "contractNo": "UAA 01", "incharge": "MR.NAGA SESHU", "status": "Active", "date": "01/09/2026"},
-            {"masId": 17, "locationName": "THIRUVERKADU-REVAR YARD", "contractNo": "UAA 05", "incharge": "MR.VENUGOPAL REDDY", "status": "Active", "date": "01/09/2026"},
-            {"masId": 18, "locationName": "SAIDAPET", "contractNo": "UAA 03", "incharge": "MR.RAMESH", "status": "Active", "date": "01/09/2026"}
-        ]
-        for item in locations_data:
-            db.session.add(WorkLocation(**item))
-        db.session.commit()
-
-    # 8. Seed Projects
-    if Project.query.count() == 0:
-        projects_data = [
-            {"masId": 1, "projectName": "CMRL", "status": "Active", "date": "25/02/2020"},
-            {"masId": 2, "projectName": "MMRCL", "status": "Active", "date": "25/02/2020"},
-            {"masId": 3, "projectName": "BMRCL", "status": "Active", "date": "24/10/2020"},
-            {"masId": 4, "projectName": "CMRL PHASE 2", "status": "Active", "date": "06/10/2021"},
-            {"masId": 5, "projectName": "ANDRITZ TECHNOLOGIES", "status": "Active", "date": "14/12/2024"},
-            {"masId": 6, "projectName": "TATA PROJECTS LIMITED CPRR - P", "status": "Active", "date": "18/07/2025"},
-            {"masId": 7, "projectName": "VIDVEDAA PVT LTD", "status": "Active", "date": "06/06/2026"}
-        ]
-        for item in projects_data:
-            db.session.add(Project(**item))
-        db.session.commit()
-
-    # 9. Seed Driving Licenses
-    if DrivingLicense.query.count() == 0:
-        licenses_data = [
-            {"masId": 1, "type": "LMV", "status": "Active", "date": "04/04/2023"},
-            {"masId": 2, "type": "LMV TRANS", "status": "Active", "date": "04/04/2023"},
-            {"masId": 3, "type": "TRANS", "status": "Active", "date": "04/04/2023"},
-            {"masId": 4, "type": "HMV", "status": "Active", "date": "04/04/2023"},
-            {"masId": 5, "type": "HTV", "status": "Active", "date": "04/04/2023"},
-            {"masId": 6, "type": "NIL", "status": "Active", "date": "04/04/2023"},
-            {"masId": 7, "type": "CRANE", "status": "Active", "date": "04/08/2023"},
-            {"masId": 8, "type": "LDRXCV", "status": "Active", "date": "25/08/2023"}
-        ]
-        for item in licenses_data:
-            db.session.add(DrivingLicense(**item))
-        db.session.commit()
 
     # 10. Seed Equipments
     if Equipment.query.count() == 0:
