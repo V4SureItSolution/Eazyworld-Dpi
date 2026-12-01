@@ -2,7 +2,7 @@ import json
 from sqlalchemy import inspect, text
 from app.extensions import db
 from app.models import (
-    User, BatchNo, OrganizationDetail, CompanyInfo,
+    BatchNo, OrganizationDetail, CompanyInfo,
     Trainer, WorkLocation, Project, DrivingLicense, Candidate,
     Equipment, TpiInspection, TpiInspectionRecord, RenewalRecord
 )
@@ -54,42 +54,6 @@ def sync_missing_columns():
 def seed_database():
     db.create_all()
     sync_missing_columns()
-
-    # 1. Seed Users
-    admin_users_to_seed = [
-        {
-            "username": "admin1",
-            "name": "SANTHOSH K",
-            "firstName": "SANTHOSH",
-            "lastName": "K",
-            "email": "santhosh.k@eazyworldengineering.com",
-            "role": "Admin",
-            "status": "active",
-            "access": "Full (Admin)",
-            "fullAccess": True
-        },
-        {
-            "username": "admin",
-            "name": "RAMA KRISHNAN",
-            "firstName": "RAMA",
-            "lastName": "KRISHNAN",
-            "email": "ramakrishnan@eazyworldengineering.com",
-            "role": "Admin",
-            "status": "active",
-            "access": "Full (Admin)",
-            "fullAccess": True
-        }
-    ]
-
-    for user_info in admin_users_to_seed:
-        existing = User.query.filter(
-            (User.username == user_info["username"]) | (User.email == user_info["email"])
-        ).first()
-        if not existing:
-            new_admin = User(**user_info)
-            new_admin.set_password("password123")
-            db.session.add(new_admin)
-    db.session.commit()
 
     # 3. Seed Batch Numbers
     if BatchNo.query.count() == 0:

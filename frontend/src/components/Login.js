@@ -8,7 +8,6 @@ import {
   Eye, 
   EyeOff,
   LogIn,
-  KeyRound,
   AlertCircle,
   CheckCircle2
 } from 'lucide-react';
@@ -22,13 +21,6 @@ const Login = ({ onLoginSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState(null);
-
-  // Quick fill demo/admin credentials
-  const fillCredentials = (userLogin, userPass) => {
-    setIdentifier(userLogin);
-    setPassword(userPass);
-    setAlert(null);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -180,7 +172,7 @@ const Login = ({ onLoginSuccess }) => {
                 <input
                   type="text"
                   className="form-input"
-                  placeholder="e.g. admin or ramakrishnan@eazyworldengineering.com"
+                  placeholder="Enter your username or email"
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   autoComplete="username"
@@ -245,32 +237,6 @@ const Login = ({ onLoginSuccess }) => {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Credentials for Fast Testing */}
-          <div className="demo-accounts">
-            <div className="demo-title">
-              <KeyRound size={14} />
-              <span>Quick Test Admin Accounts</span>
-            </div>
-            <div className="demo-chips">
-              <button
-                type="button"
-                className="demo-chip"
-                onClick={() => fillCredentials('admin', 'password123')}
-                title="Fill RAMA KRISHNAN credentials"
-              >
-                <strong>admin</strong> (Rama Krishnan)
-              </button>
-              <button
-                type="button"
-                className="demo-chip"
-                onClick={() => fillCredentials('admin1', 'password123')}
-                title="Fill SANTHOSH K credentials"
-              >
-                <strong>admin1</strong> (Santhosh K)
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     </div>

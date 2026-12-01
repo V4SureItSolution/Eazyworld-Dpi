@@ -13,30 +13,7 @@ import api from '../Api';
 import './UserManagement.css';
 
 const UserManagement = () => {
-  const [users, setUsers] = useState([
-    {
-      username: 'admin1',
-      name: 'SANTHOSH K',
-      firstName: 'SANTHOSH',
-      lastName: 'K',
-      email: 'santhosh.k@eazyworldengineering.com',
-      role: 'Admin',
-      status: 'active',
-      access: 'Full (Admin)',
-      fullAccess: true
-    },
-    {
-      username: 'admin',
-      name: 'RAMA KRISHNAN',
-      firstName: 'RAMA',
-      lastName: 'KRISHNAN',
-      email: 'ramakrishnan@eazyworldengineering.com',
-      role: 'Admin',
-      status: 'active',
-      access: 'Full (Admin)',
-      fullAccess: true
-    }
-  ]);
+  const [users, setUsers] = useState([]);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -74,7 +51,7 @@ const UserManagement = () => {
   const fetchUsers = async () => {
     try {
       const response = await api.get('/users');
-      if (response.data && response.data.length > 0) {
+      if (Array.isArray(response.data)) {
         setUsers(response.data);
       }
     } catch (err) {
