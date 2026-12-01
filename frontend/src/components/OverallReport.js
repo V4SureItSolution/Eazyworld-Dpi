@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, AlertTriangle, Filter } from 'lucide-react';
+import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, AlertTriangle, Filter, FileSpreadsheet } from 'lucide-react';
 import api from '../Api';
 import { downloadCSV } from '../utils/exportCsv';
 import InspectionCertificateModal from './InspectionCertificateModal';
+import TpiRecordsReportTable, { filterTpiRecords, exportTpiRecordsCSV } from './TpiRecordsReportTable';
 import { EW_LOGO_BASE64 } from '../constants/ewLogo';
 import './TpiInspection.css';
 
@@ -11,8 +12,8 @@ const OverallReport = () => {
   const [organizations, setOrganizations] = useState([]);
   const [selectedBatch, setSelectedBatch] = useState('ALL');
   const [selectedOrg, setSelectedOrg] = useState('ALL');
-  const [reportData, setReportData] = useState({ candidates: [], inspections: [], summary: null });
-  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'candidates' | 'all'
+  const [reportData, setReportData] = useState({ candidates: [], inspections: [], tpiRecords: [], summary: null });
+  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'tpiRecords' | 'candidates'
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -48,6 +49,7 @@ const OverallReport = () => {
       setReportData({
         candidates: Array.isArray(res.data?.candidates) ? res.data.candidates : [],
         inspections: Array.isArray(res.data?.inspections) ? res.data.inspections : [],
+        tpiRecords: Array.isArray(res.data?.tpiRecords) ? res.data.tpiRecords : [],
         summary: res.data?.summary || null
       });
       if (showBanner) {
@@ -95,8 +97,15 @@ const OverallReport = () => {
     );
   }, [reportData.candidates, searchTerm]);
 
+  const filteredTpiRecords = useMemo(
+    () => filterTpiRecords(reportData.tpiRecords, searchTerm),
+    [reportData.tpiRecords, searchTerm]
+  );
+
   const handleExportCSV = () => {
-    if (activeTab === 'candidates') {
+    if (activeTab === 'tpiRecords') {
+      exportTpiRecordsCSV(filteredTpiRecords, 'Overall_Report_TPI_Inspections');
+    } else if (activeTab === 'candidates') {
       const rows = filteredCandidates.map((c, idx) => ({
         '#': idx + 1,
         'Reg Code': c.regNo,
@@ -277,11 +286,17 @@ const OverallReport = () => {
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
             <strong>Organization:</strong> {selectedOrg === 'ALL' ? 'All Organizations' : selectedOrg}
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
-            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : filteredCandidates.length}
+            <strong>Active Records:</strong>{' '}
+            {activeTab === 'inspections'
+              ? filteredInspections.length
+              : activeTab === 'tpiRecords'
+              ? filteredTpiRecords.length
+              : filteredCandidates.length}
           </div>
           {reportData.summary && (
             <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
-              <span>Total Inspections: {reportData.summary.totalInspections}</span>
+              <span>Checklist Records: {reportData.summary.totalInspections}</span>
+              <span style={{ color: '#7e22ce' }}>TPI Inspection: {reportData.summary.totalTpiRecords ?? filteredTpiRecords.length}</span>
               <span style={{ color: '#15803d' }}>Acceptable: {reportData.summary.acceptableInspections}</span>
               <span style={{ color: '#b91c1c' }}>Not Acceptable: {reportData.summary.notAcceptableInspections || 0}</span>
               <span style={{ color: '#0369a1' }}>Candidates: {reportData.summary.totalCandidates}</span>
@@ -321,6 +336,17 @@ const OverallReport = () => {
             </div>
           </div>
           <div className="tpi-stat-card">
+            <div className="tpi-stat-icon purple">
+              <FileSpreadsheet size={22} />
+            </div>
+            <div>
+              <div className="tpi-stat-val" style={{ color: '#9333ea' }}>
+                {reportData.summary.totalTpiRecords ?? filteredTpiRecords.length}
+              </div>
+              <div className="tpi-stat-label">TPI Inspection</div>
+            </div>
+          </div>
+          <div className="tpi-stat-card">
             <div className="tpi-stat-icon yellow">
               <Users size={22} />
             </div>
@@ -333,13 +359,20 @@ const OverallReport = () => {
       )}
 
       {/* Tabs */}
-      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px' }}>
+      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
           type="button"
           className={`tpi-btn ${activeTab === 'inspections' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
           onClick={() => setActiveTab('inspections')}
         >
           Checklist Records ({filteredInspections.length})
+        </button>
+        <button
+          type="button"
+          className={`tpi-btn ${activeTab === 'tpiRecords' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
+          onClick={() => setActiveTab('tpiRecords')}
+        >
+          TPI Inspection ({filteredTpiRecords.length})
         </button>
         <button
           type="button"
@@ -457,6 +490,14 @@ const OverallReport = () => {
             </table>
           </div>
         </div>
+      )}
+
+      {activeTab === 'tpiRecords' && (
+        <TpiRecordsReportTable
+          records={filteredTpiRecords}
+          loading={loading}
+          onExportCSV={handleExportCSV}
+        />
       )}
 
       {activeTab === 'candidates' && (

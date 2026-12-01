@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, AlertTriangle, Calendar } from 'lucide-react';
+import { ShieldCheck, Printer, Download, Users, CheckSquare, CheckCircle, Calendar, FileSpreadsheet } from 'lucide-react';
 import api from '../Api';
 import { downloadCSV } from '../utils/exportCsv';
 import InspectionCertificateModal from './InspectionCertificateModal';
+import TpiRecordsReportTable, { filterTpiRecords, exportTpiRecordsCSV } from './TpiRecordsReportTable';
 import { EW_LOGO_BASE64 } from '../constants/ewLogo';
 import './TpiInspection.css';
 
@@ -12,10 +13,10 @@ const ConsolidatedReport = () => {
   const [reportData, setReportData] = useState({
     candidates: [],
     inspections: [],
-    renewals: [],
+    tpiRecords: [],
     summary: null
   });
-  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'candidates' | 'renewals'
+  const [activeTab, setActiveTab] = useState('inspections'); // 'inspections' | 'tpiRecords' | 'candidates'
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -38,7 +39,7 @@ const ConsolidatedReport = () => {
       setReportData({
         candidates: Array.isArray(res.data?.candidates) ? res.data.candidates : [],
         inspections: Array.isArray(res.data?.inspections) ? res.data.inspections : [],
-        renewals: Array.isArray(res.data?.renewals) ? res.data.renewals : [],
+        tpiRecords: Array.isArray(res.data?.tpiRecords) ? res.data.tpiRecords : [],
         summary: res.data?.summary || null
       });
       if (showBanner) {
@@ -87,19 +88,15 @@ const ConsolidatedReport = () => {
     );
   }, [reportData.candidates, searchTerm]);
 
-  const filteredRenewals = useMemo(() => {
-    const q = searchTerm.toLowerCase().trim();
-    if (!q) return reportData.renewals;
-    return reportData.renewals.filter((r) =>
-      (r.assetOrPersonName && r.assetOrPersonName.toLowerCase().includes(q)) ||
-      (r.type && r.type.toLowerCase().includes(q)) ||
-      (r.certificateNo && r.certificateNo.toLowerCase().includes(q)) ||
-      (r.status && r.status.toLowerCase().includes(q))
-    );
-  }, [reportData.renewals, searchTerm]);
+  const filteredTpiRecords = useMemo(
+    () => filterTpiRecords(reportData.tpiRecords, searchTerm),
+    [reportData.tpiRecords, searchTerm]
+  );
 
   const handleExportCSV = () => {
-    if (activeTab === 'candidates') {
+    if (activeTab === 'tpiRecords') {
+      exportTpiRecordsCSV(filteredTpiRecords, 'Consolidated_TPI_Inspection');
+    } else if (activeTab === 'candidates') {
       const rows = filteredCandidates.map((c, idx) => ({
         '#': idx + 1,
         'Reg Code': c.regNo,
@@ -112,17 +109,6 @@ const ConsolidatedReport = () => {
         'Status': c.status || 'Active'
       }));
       downloadCSV(rows, 'Consolidated_Candidates');
-    } else if (activeTab === 'renewals') {
-      const rows = filteredRenewals.map((r, idx) => ({
-        '#': idx + 1,
-        'Certificate / Ref No': r.certificateNo || '—',
-        'Asset / Person Name': r.assetOrPersonName || '—',
-        'Type': r.type || '—',
-        'Issue Date': r.issueDate || '—',
-        'Expiry Date': r.expiryDate || '—',
-        'Compliance Status': r.status || 'Active'
-      }));
-      downloadCSV(rows, 'Consolidated_Renewals');
     } else {
       const rows = filteredInspections.map((i, idx) => ({
         '#': idx + 1,
@@ -147,7 +133,7 @@ const ConsolidatedReport = () => {
         <div>
           <h1 className="tpi-title">Consolidated Audit Report</h1>
           <p className="tpi-subtitle">
-            Unified organization-wide audit across equipment safety checklists, personnel enrollments, and renewal compliance
+            Unified organization-wide audit across checklist records, TPI inspections, and personnel enrollments
           </p>
         </div>
         <div style={{ display: 'flex', gap: '10px' }}>
@@ -280,13 +266,18 @@ const ConsolidatedReport = () => {
           <div>
             <strong>Date Range:</strong> {fromDate || 'Start'} to {toDate || 'Present'}
             <span style={{ margin: '0 8px', color: '#94a3b8' }}>|</span>
-            <strong>Active Records:</strong> {activeTab === 'inspections' ? filteredInspections.length : activeTab === 'candidates' ? filteredCandidates.length : filteredRenewals.length}
+            <strong>Active Records:</strong>{' '}
+            {activeTab === 'inspections'
+              ? filteredInspections.length
+              : activeTab === 'tpiRecords'
+              ? filteredTpiRecords.length
+              : filteredCandidates.length}
           </div>
           {reportData.summary && (
             <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
-              <span>Total Inspections: {reportData.summary.totalInspections}</span>
+              <span>Checklist Records: {reportData.summary.totalInspections}</span>
+              <span style={{ color: '#7e22ce' }}>TPI Inspection: {reportData.summary.totalTpiRecords ?? filteredTpiRecords.length}</span>
               <span style={{ color: '#15803d' }}>Acceptable: {reportData.summary.acceptableInspections}</span>
-              <span style={{ color: '#b91c1c' }}>Renewals Due: {(reportData.summary.renewalsDue || 0) + (reportData.summary.renewalsExpired || 0)}</span>
               <span style={{ color: '#0369a1' }}>Candidates: {reportData.summary.totalCandidates}</span>
             </div>
           )}
@@ -302,7 +293,7 @@ const ConsolidatedReport = () => {
             </div>
             <div>
               <div className="tpi-stat-val">{reportData.summary.totalInspections}</div>
-              <div className="tpi-stat-label">Checklist Inspections</div>
+              <div className="tpi-stat-label">Checklist Records</div>
             </div>
           </div>
           <div className="tpi-stat-card">
@@ -315,14 +306,14 @@ const ConsolidatedReport = () => {
             </div>
           </div>
           <div className="tpi-stat-card">
-            <div className="tpi-stat-icon red">
-              <AlertTriangle size={22} />
+            <div className="tpi-stat-icon purple">
+              <FileSpreadsheet size={22} />
             </div>
             <div>
-              <div className="tpi-stat-val" style={{ color: '#dc2626' }}>
-                {(reportData.summary.renewalsDue || 0) + (reportData.summary.renewalsExpired || 0)}
+              <div className="tpi-stat-val" style={{ color: '#9333ea' }}>
+                {reportData.summary.totalTpiRecords ?? filteredTpiRecords.length}
               </div>
-              <div className="tpi-stat-label">Renewals Due / Expired</div>
+              <div className="tpi-stat-label">TPI Inspection</div>
             </div>
           </div>
           <div className="tpi-stat-card">
@@ -338,13 +329,20 @@ const ConsolidatedReport = () => {
       )}
 
       {/* Tabs */}
-      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px' }}>
+      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
           type="button"
           className={`tpi-btn ${activeTab === 'inspections' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
           onClick={() => setActiveTab('inspections')}
         >
-          Checklist Inspections ({filteredInspections.length})
+          Checklist Records ({filteredInspections.length})
+        </button>
+        <button
+          type="button"
+          className={`tpi-btn ${activeTab === 'tpiRecords' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
+          onClick={() => setActiveTab('tpiRecords')}
+        >
+          TPI Inspection ({filteredTpiRecords.length})
         </button>
         <button
           type="button"
@@ -352,13 +350,6 @@ const ConsolidatedReport = () => {
           onClick={() => setActiveTab('candidates')}
         >
           Registered Candidates ({filteredCandidates.length})
-        </button>
-        <button
-          type="button"
-          className={`tpi-btn ${activeTab === 'renewals' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
-          onClick={() => setActiveTab('renewals')}
-        >
-          Compliance Renewals ({filteredRenewals.length})
         </button>
       </div>
 
@@ -471,6 +462,17 @@ const ConsolidatedReport = () => {
         </div>
       )}
 
+      {/* TPI Inspection Reports Tab */}
+      {activeTab === 'tpiRecords' && (
+        <TpiRecordsReportTable
+          records={filteredTpiRecords}
+          loading={loading}
+          onExportCSV={handleExportCSV}
+          cardClassName="tpi-card tpi-report-results-card"
+          cardStyle={{ marginBottom: '2.5rem' }}
+        />
+      )}
+
       {/* Candidate Registrations Tab */}
       {activeTab === 'candidates' && (
         <div className="tpi-card tpi-report-results-card" style={{ marginBottom: '2.5rem' }}>
@@ -576,115 +578,6 @@ const ConsolidatedReport = () => {
         </div>
       )}
 
-      {/* Renewals Compliance Tab */}
-      {activeTab === 'renewals' && (
-        <div className="tpi-card tpi-report-results-card" style={{ marginBottom: '2.5rem' }}>
-          <div className="tpi-card-header">
-            <h2 className="tpi-card-title">
-              <ShieldCheck size={20} color="#584bf7" />
-              <span>Inspection Log &amp; Records ({filteredRenewals.length})</span>
-            </h2>
-            <span className="tpi-badge-doc">Mandatory Compliance Active</span>
-          </div>
-
-          <div className="tpi-table-container" style={{ paddingBottom: '14px', overflowX: 'auto' }}>
-            <table className="tpi-check-table">
-              <thead>
-                <tr>
-                  <th style={{ width: '45px', textAlign: 'center' }}>#</th>
-                  <th>INSPECTION CODE</th>
-                  <th>DOCUMENT &amp; EQUIPMENT</th>
-                  <th>CUSTOMER NAME</th>
-                  <th>SITE LOCATION</th>
-                  <th style={{ textAlign: 'center' }}>ASSET / SERIAL NO</th>
-                  <th style={{ textAlign: 'center' }}>INSPECTION DATE</th>
-                  <th style={{ textAlign: 'center' }}>OVERALL VERDICT</th>
-                  <th style={{ textAlign: 'center' }}>ACTIONS</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr>
-                    <td colSpan="9" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
-                      Loading renewal records...
-                    </td>
-                  </tr>
-                ) : filteredRenewals.length === 0 ? (
-                  <tr>
-                    <td colSpan="9" style={{ textAlign: 'center', padding: '2.5rem', color: '#6b7280' }}>
-                      No renewal records found.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredRenewals.map((ren, idx) => {
-                    const statusLower = (ren.status || '').toLowerCase();
-                    const isOk = statusLower === 'active' || statusLower === 'valid';
-                    const isDue = statusLower.includes('due') || statusLower.includes('warning');
-                    return (
-                      <tr key={ren.id || idx}>
-                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280', width: '45px' }}>{idx + 1}</td>
-                        <td>
-                          <span style={{ fontWeight: 700, color: '#1e3a8a', letterSpacing: '0.02em' }}>
-                            {ren.certificateNo || '—'}
-                          </span>
-                        </td>
-                        <td>
-                          <div>
-                            <strong style={{ color: '#111827', display: 'block', fontSize: '0.85rem' }}>{ren.assetOrPersonName}</strong>
-                            <div style={{ fontSize: '0.75rem', color: '#4338ca', fontWeight: 600 }}>
-                              {ren.type || 'Certification'}
-                            </div>
-                          </div>
-                        </td>
-                        <td style={{ fontWeight: 600, color: '#374151' }}>{ren.company || ren.customerName || 'EAZYWORLD CLIENT'}</td>
-                        <td style={{ color: '#6b7280' }}>{ren.location || ren.type || 'Standard Compliance'}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontSize: '0.8rem', color: '#334155' }}>
-                            {ren.certificateNo || '—'}
-                          </code>
-                        </td>
-                        <td style={{ textAlign: 'center', color: '#374151', fontSize: '0.825rem' }}>{ren.expiryDate || ren.issueDate || '—'}</td>
-                        <td style={{ textAlign: 'center' }}>
-                          <span
-                            className={`tpi-res-btn ${
-                              isOk ? 'ok active' : isDue ? 'na active' : 'not-ok active'
-                            }`}
-                            style={{ borderRadius: '6px', cursor: 'default', display: 'inline-block' }}
-                          >
-                            {isOk ? 'ACCEPTABLE' : isDue ? 'CONDITIONAL' : 'NOT ACCEPTABLE'}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center' }}>
-                            <button
-                              type="button"
-                              className="tpi-btn tpi-btn-secondary"
-                              style={{ padding: '5px 8px' }}
-                              title="Print Record"
-                              onClick={() => window.print()}
-                            >
-                              <Printer size={15} color="#2563eb" />
-                            </button>
-                            <button
-                              type="button"
-                              className="tpi-btn tpi-btn-secondary"
-                              style={{ padding: '5px 8px' }}
-                              title="Download CSV"
-                              onClick={handleExportCSV}
-                            >
-                              <Download size={15} color="#4b5563" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
       {/* 1:1 ISO Controlled Certificate Modal */}
       <InspectionCertificateModal
         isOpen={Boolean(printModalInspection)}

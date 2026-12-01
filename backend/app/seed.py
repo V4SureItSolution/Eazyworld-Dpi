@@ -19,9 +19,16 @@ def sync_missing_columns():
                 for col in table.columns:
                     if col.name.lower() not in existing_cols:
                         col_type = col.type.compile(db.engine.dialect)
-                        # Determine safe default for MySQL
+                        t_str = str(col_type).lower()
+                        is_mysql_no_default = (
+                            db.engine.dialect.name == "mysql"
+                            and any(k in t_str for k in ("text", "blob", "json", "geometry"))
+                        )
+                        # Determine safe default for MySQL / SQLite / Postgres
                         default_clause = ""
-                        if col.default is not None and hasattr(col.default, "arg") and col.default.arg is not None:
+                        if is_mysql_no_default:
+                            default_clause = "NULL"
+                        elif col.default is not None and hasattr(col.default, "arg") and col.default.arg is not None:
                             val = col.default.arg
                             if isinstance(val, bool):
                                 default_clause = f"DEFAULT {1 if val else 0}"
@@ -30,7 +37,6 @@ def sync_missing_columns():
                             elif isinstance(val, str):
                                 default_clause = f"DEFAULT '{val}'"
                         elif not col.nullable:
-                            t_str = str(col_type).lower()
                             if "int" in t_str or "float" in t_str or "decimal" in t_str:
                                 default_clause = "DEFAULT 0"
                             elif "bool" in t_str:
@@ -40,7 +46,8 @@ def sync_missing_columns():
                         else:
                             default_clause = "NULL"
 
-                        sql = f"ALTER TABLE `{table_name}` ADD COLUMN `{col.name}` {col_type} {default_clause}"
+                        quoter = db.engine.dialect.identifier_preparer.quote
+                        sql = f"ALTER TABLE {quoter(table_name)} ADD COLUMN {quoter(col.name)} {col_type} {default_clause}"
                         try:
                             with db.engine.connect() as conn:
                                 conn.execute(text(sql))

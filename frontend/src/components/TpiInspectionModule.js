@@ -183,7 +183,7 @@ export default function TpiInspectionModule() {
 
   const downloadTemplate = () => {
     const ws = XLSX.utils.aoa_to_sheet([[
-      'Sl. No.', 'Inspection Date', 'Due Date', 'Batch No', 'Package',
+      'Inspection Date', 'Due Date', 'Batch No', 'Package',
       'Site', 'Description', 'Equipment Serial Number', 'Quantity',
       'Certification Link', 'Certificate Number', 'Remarks'
     ]]);
@@ -285,7 +285,7 @@ export default function TpiInspectionModule() {
                 </td></tr>
               ) : filtered.map((r, i) => (
                 <tr key={r.id || i}>
-                  <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{r.sl_no || i + 1}</td>
+                  <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{i + 1}</td>
                   <td>{r.inspection_date || '—'}</td>
                   <td>{r.due_date || '—'}</td>
                   <td><span style={{ fontWeight: 700, color: '#1e3a8a' }}>{r.batch_no || '—'}</span></td>
@@ -334,7 +334,6 @@ export default function TpiInspectionModule() {
             <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
               <div className="tpi-modal-body">
                 <div className="tpi-form-grid-3">
-                  <FormField k="sl_no" label="Sl. No." type="number" form={form} errors={errors} setForm={setForm} setErrors={setErrors} />
                   <FormField k="inspection_date" label="Inspection Date" type="date" req form={form} errors={errors} setForm={setForm} setErrors={setErrors} />
                   <FormField k="due_date" label="Due Date" type="date" form={form} errors={errors} setForm={setForm} setErrors={setErrors} />
                   <div className="tpi-form-group">
@@ -408,7 +407,7 @@ export default function TpiInspectionModule() {
                 <UploadCloud size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
                 <div style={{ fontWeight: 700, color: '#334155', marginBottom: 4 }}>Select Excel File (.xlsx / .xls)</div>
                 <div style={{ fontSize: '0.78rem', color: '#94a3b8', marginBottom: 12 }}>
-                  Expected columns: Sl. No. | Inspection Date | Due Date | Batch No | Package | Site | Description | Equipment Serial Number | Quantity | Certification Link | Certificate Number | Remarks
+                  Expected columns: Inspection Date | Due Date | Batch No | Package | Site | Description | Equipment Serial Number | Quantity | Certification Link | Certificate Number | Remarks
                 </div>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <label className="tpi-btn tpi-btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex' }}>
@@ -446,7 +445,7 @@ export default function TpiInspectionModule() {
                       <tbody>
                         {preview.map((r, i) => (
                           <tr key={i}>
-                            <td>{r.sl_no || i + 1}</td>
+                            <td>{i + 1}</td>
                             <td>{r.inspection_date}</td>
                             <td>{r.due_date}</td>
                             <td>{r.batch_no}</td>

@@ -6,6 +6,7 @@ from app.models import (
     Candidate,
     Equipment,
     TpiInspection,
+    TpiInspectionRecord,
     RenewalRecord
 )
 from . import main
@@ -139,13 +140,23 @@ def get_overall_report():
     conditional = sum(1 for i in inspections if i.get("overallStatus") == "CONDITIONAL")
     not_acceptable = sum(1 for i in inspections if i.get("overallStatus") == "NOT ACCEPTABLE")
 
+    tpi_records = []
+    for rec in TpiInspectionRecord.query.order_by(TpiInspectionRecord.id.desc()).all():
+        if filter_by_batch and (rec.batch_no or "").strip() != batch_no:
+            continue
+        if filter_by_org and not (_matches_org(rec.package, org) or _matches_org(rec.site, org)):
+            continue
+        tpi_records.append(rec.to_dict())
+
     return jsonify({
         "candidates": candidates,
         "inspections": inspections,
+        "tpiRecords": tpi_records,
         "summary": {
             "totalCandidates": len(candidates),
             "activeCandidates": sum(1 for c in candidates if (c.get("status") or "").lower() == "active"),
             "totalInspections": len(inspections),
+            "totalTpiRecords": len(tpi_records),
             "acceptableInspections": acceptable,
             "conditionalInspections": conditional,
             "notAcceptableInspections": not_acceptable
@@ -207,14 +218,20 @@ def get_consolidated_report():
         r.to_dict() for r in RenewalRecord.query.order_by(RenewalRecord.id.desc()).all()
         if _in_date_range(r.expiryDate or r.issueDate, from_dt, to_dt)
     ]
+    tpi_records = [
+        r.to_dict() for r in TpiInspectionRecord.query.order_by(TpiInspectionRecord.id.desc()).all()
+        if _in_date_range(r.inspection_date, from_dt, to_dt)
+    ]
 
     return jsonify({
         "candidates": candidates,
         "inspections": inspections,
+        "tpiRecords": tpi_records,
         "renewals": renewals,
         "summary": {
             "totalCandidates": len(candidates),
             "totalInspections": len(inspections),
+            "totalTpiRecords": len(tpi_records),
             "acceptableInspections": sum(1 for i in inspections if i.get("overallStatus") == "ACCEPTABLE"),
             "notAcceptableInspections": sum(1 for i in inspections if i.get("overallStatus") == "NOT ACCEPTABLE"),
             "totalRenewals": len(renewals),

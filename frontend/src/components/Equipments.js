@@ -8,11 +8,111 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
-  ChevronsRight
+  ChevronsRight,
+  FileUp,
+  Trash2
 } from 'lucide-react';
 import api from '../Api';
 import DEFAULT_TPI_TEMPLATES from '../constants/tpiTemplates.json';
 import './UserManagement.css';
+
+const resizeCheckpointList = (currentList, targetCount) => {
+  const safeCount = Math.max(0, Math.min(100, Number(targetCount) || 0));
+  const list = Array.isArray(currentList) ? currentList : [];
+  return Array.from({ length: safeCount }, (_, idx) => ({
+    sNo: idx + 1,
+    checkpoint: list[idx]?.checkpoint || ''
+  }));
+};
+
+const ChecklistPointsEditor = ({ checkpointList, onChangeList }) => {
+  const handlePointChange = (index, value) => {
+    const updated = checkpointList.map((item, i) =>
+      i === index ? { ...item, sNo: i + 1, checkpoint: value } : { ...item, sNo: i + 1 }
+    );
+    onChangeList(updated);
+  };
+
+  const handleRemovePoint = (index) => {
+    const updated = checkpointList
+      .filter((_, i) => i !== index)
+      .map((item, i) => ({ ...item, sNo: i + 1 }));
+    onChangeList(updated);
+  };
+
+  const handleAddPoint = () => {
+    onChangeList([
+      ...checkpointList,
+      { sNo: checkpointList.length + 1, checkpoint: '' }
+    ]);
+  };
+
+  if (!checkpointList || checkpointList.length === 0) return null;
+
+  return (
+    <div style={{ marginTop: '1rem', borderTop: '1px solid #e5e7eb', paddingTop: '0.85rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1f2937' }}>
+          Checklist Points ({checkpointList.length})
+        </span>
+        <button
+          type="button"
+          onClick={handleAddPoint}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '4px',
+            padding: '0.3rem 0.65rem',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+            borderRadius: '6px',
+            border: '1px solid #d1d5db',
+            backgroundColor: '#f9fafb',
+            color: '#374151',
+            cursor: 'pointer'
+          }}
+        >
+          <Plus size={13} />
+          <span>Add Point</span>
+        </button>
+      </div>
+      <div style={{ maxHeight: '220px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingRight: '4px' }}>
+        {checkpointList.map((cp, idx) => (
+          <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <span style={{ minWidth: '28px', fontSize: '0.8rem', fontWeight: 700, color: '#4f46e5', textAlign: 'right' }}>
+              {idx + 1}.
+            </span>
+            <input
+              type="text"
+              className="field-input"
+              placeholder={`Enter checklist point ${idx + 1}`}
+              value={cp.checkpoint}
+              onChange={(e) => handlePointChange(idx, e.target.value)}
+              style={{ flex: 1 }}
+            />
+            <button
+              type="button"
+              onClick={() => handleRemovePoint(idx)}
+              title="Remove point"
+              style={{
+                padding: '0.4rem',
+                borderRadius: '6px',
+                border: '1px solid #fecaca',
+                backgroundColor: '#fef2f2',
+                color: '#dc2626',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center'
+              }}
+            >
+              <Trash2 size={14} />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const LEGACY_DUMMY_CODES = new Set([
   'EQ-CRN-01',
@@ -74,9 +174,13 @@ const Equipments = () => {
     code: '',
     category: 'Select',
     checkpoints: '',
+    checkpointList: [],
+    fields: [],
     status: 'Select',
     date: ''
   });
+  const [pdfParsing, setPdfParsing] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState(null);
 
   const [editFormData, setEditFormData] = useState({
     id: null,
@@ -84,6 +188,8 @@ const Equipments = () => {
     code: '',
     category: 'Lifting Equipment',
     checkpoints: '',
+    checkpointList: [],
+    fields: [],
     status: 'Active',
     date: ''
   });
@@ -142,6 +248,45 @@ const Equipments = () => {
     setTimeout(() => setNotification(null), 3000);
   };
 
+  const handlePdfUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPdfParsing(true);
+    setPdfMessage(null);
+    try {
+      const formPayload = new FormData();
+      formPayload.append('file', file);
+      const res = await api.post('/equipments/parse-pdf', formPayload, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      const parsed = res.data || {};
+      const parsedCheckpoints = Array.isArray(parsed.checkpointList) ? parsed.checkpointList : [];
+      setAddFormData((prev) => ({
+        ...prev,
+        name: parsed.name || prev.name,
+        code: parsed.code || prev.code,
+        category: parsed.category || (prev.category === 'Select' ? 'Lifting Equipment' : prev.category),
+        checkpoints: parsedCheckpoints.length ? String(parsedCheckpoints.length) : prev.checkpoints,
+        checkpointList: parsedCheckpoints,
+        fields: Array.isArray(parsed.fields) ? parsed.fields : prev.fields,
+        status: parsed.status || (prev.status === 'Select' ? 'Active' : prev.status),
+        date: parsed.date || prev.date
+      }));
+      setPdfMessage({
+        type: 'success',
+        text: `PDF parsed: extracted ${parsedCheckpoints.length} checklist point(s) and ${Array.isArray(parsed.fields) ? parsed.fields.length : 0} particular field(s). Review and click Add.`
+      });
+    } catch (err) {
+      setPdfMessage({
+        type: 'error',
+        text: err.response?.data?.error || 'Could not parse PDF. Please check the file and try again.'
+      });
+    } finally {
+      setPdfParsing(false);
+      e.target.value = '';
+    }
+  };
+
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     if (addFormData.status === 'Select') {
@@ -149,34 +294,50 @@ const Equipments = () => {
       return;
     }
 
+    const cleanedCheckpoints = (addFormData.checkpointList || [])
+      .map((cp, idx) => ({ sNo: idx + 1, checkpoint: String(cp.checkpoint || '').trim() }))
+      .filter((cp) => cp.checkpoint);
+    const pointCount = cleanedCheckpoints.length > 0
+      ? cleanedCheckpoints.length
+      : (Number(addFormData.checkpoints) || 0);
+
     const newRecord = {
       id: `custom-${Date.now()}`,
       masId: allEquipments.length + 1,
       name: addFormData.name.toUpperCase(),
       code: addFormData.code.toUpperCase(),
       category: addFormData.category === 'Select' ? 'General Equipment' : addFormData.category,
-      checkpoints: Number(addFormData.checkpoints) || 5,
+      checkpoints: pointCount,
+      checkpointList: cleanedCheckpoints,
+      fields: addFormData.fields || [],
       status: addFormData.status,
       date: formatDate(addFormData.date),
-      source: 'custom',
-      checkpointList: []
+      source: 'custom'
     };
 
     try {
       const response = await api.post('/equipments', newRecord);
-      setCustomEquipments((prev) => [{ ...response.data, source: 'custom', checkpointList: [] }, ...prev]);
+      setCustomEquipments((prev) => [{
+        ...response.data,
+        source: 'custom',
+        checkpointList: Array.isArray(response.data?.checkpointList) ? response.data.checkpointList : cleanedCheckpoints,
+        fields: Array.isArray(response.data?.fields) ? response.data.fields : (addFormData.fields || [])
+      }, ...prev]);
     } catch (err) {
       console.warn('API add fallback:', err);
       setCustomEquipments((prev) => [newRecord, ...prev]);
     }
 
     setIsAddModalOpen(false);
+    setPdfMessage(null);
     showToast('Equipment added successfully!');
     setAddFormData({
       name: '',
       code: '',
       category: 'Select',
       checkpoints: '',
+      checkpointList: [],
+      fields: [],
       status: 'Select',
       date: ''
     });
@@ -184,12 +345,17 @@ const Equipments = () => {
 
   const handleConfirmEditPrompt = () => {
     if (!promptTarget) return;
+    const existingList = Array.isArray(promptTarget.checkpointList) && promptTarget.checkpointList.length > 0
+      ? promptTarget.checkpointList
+      : resizeCheckpointList([], promptTarget.checkpoints);
     setEditFormData({
       id: promptTarget.id,
       name: promptTarget.name,
       code: promptTarget.code,
       category: promptTarget.category,
       checkpoints: promptTarget.checkpoints,
+      checkpointList: existingList,
+      fields: Array.isArray(promptTarget.fields) ? promptTarget.fields : [],
       status: promptTarget.status,
       date: promptTarget.date
     });
@@ -199,8 +365,20 @@ const Equipments = () => {
 
   const handleEditSubmit = async (e) => {
     e.preventDefault();
+    const cleanedCheckpoints = (editFormData.checkpointList || [])
+      .map((cp, idx) => ({ sNo: idx + 1, checkpoint: String(cp.checkpoint || '').trim() }))
+      .filter((cp) => cp.checkpoint);
+    const pointCount = cleanedCheckpoints.length > 0
+      ? cleanedCheckpoints.length
+      : (Number(editFormData.checkpoints) || 0);
+    const payload = {
+      ...editFormData,
+      checkpoints: pointCount,
+      checkpointList: cleanedCheckpoints
+    };
+
     try {
-      await api.put(`/equipments/${editFormData.id}`, editFormData);
+      await api.put(`/equipments/${editFormData.id}`, payload);
     } catch (err) {
       console.warn('API edit fallback:', err);
     }
@@ -213,7 +391,9 @@ const Equipments = () => {
             name: editFormData.name.toUpperCase(),
             code: editFormData.code.toUpperCase(),
             category: editFormData.category,
-            checkpoints: Number(editFormData.checkpoints) || item.checkpoints,
+            checkpoints: pointCount,
+            checkpointList: cleanedCheckpoints,
+            fields: editFormData.fields || [],
             status: editFormData.status,
             date: editFormData.date
           };
@@ -277,14 +457,14 @@ const Equipments = () => {
     <div className="user-management-container">
       {/* Header Row */}
       <div className="um-header-row">
-        <h1 className="um-title">Equipments ({checklistEquipments.length} Checklist Categories)</h1>
+        <h1 className="um-title">Equipments</h1>
         <div className="um-header-right">
           <div className="um-breadcrumb">
             Home / Registration / <span>Equipments</span>
           </div>
           <button
             className="btn-add-new"
-            onClick={() => setIsAddModalOpen(true)}
+            onClick={() => { setPdfMessage(null); setIsAddModalOpen(true); }}
           >
             <Plus size={18} />
             <span>Add New</span>
@@ -578,19 +758,79 @@ const Equipments = () => {
       {/* Add Equipment Modal (Green Header) */}
       {isAddModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-container">
+          <div className="modal-container" style={{ maxWidth: '720px', width: '95%' }}>
             <div className="modal-header green">
               <h3 className="modal-title">Add Equipment</h3>
               <button
                 className="modal-close-btn"
-                onClick={() => setIsAddModalOpen(false)}
+                onClick={() => { setIsAddModalOpen(false); setPdfMessage(null); }}
               >
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleAddSubmit}>
-              <div className="modal-body">
+              <div className="modal-body" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
+                {/* PDF Auto-Import Option */}
+                <div style={{
+                  border: '1.5px dashed #93c5fd',
+                  borderRadius: '8px',
+                  padding: '0.85rem 1rem',
+                  backgroundColor: '#eff6ff',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap'
+                }}>
+                  <div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e3a8a' }}>
+                      Import Equipment &amp; Checklist from PDF
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: '#475569' }}>
+                      Upload a checklist PDF to automatically extract equipment details and checklist points.
+                    </div>
+                  </div>
+                  <label style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '6px',
+                    backgroundColor: '#2563eb',
+                    color: '#ffffff',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: pdfParsing ? 'wait' : 'pointer'
+                  }}>
+                    <FileUp size={15} />
+                    <span>{pdfParsing ? 'Reading PDF...' : 'Insert PDF'}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      disabled={pdfParsing}
+                      onChange={handlePdfUpload}
+                      style={{ display: 'none' }}
+                    />
+                  </label>
+                </div>
+
+                {pdfMessage && (
+                  <div style={{
+                    padding: '0.6rem 0.9rem',
+                    borderRadius: '6px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    marginBottom: '0.9rem',
+                    backgroundColor: pdfMessage.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                    color: pdfMessage.type === 'success' ? '#166534' : '#b91c1c',
+                    border: `1px solid ${pdfMessage.type === 'success' ? '#bbf7d0' : '#fecaca'}`
+                  }}>
+                    {pdfMessage.text}
+                  </div>
+                )}
+
                 <div className="modal-form-grid">
                   <div className="form-field">
                     <label className="field-label">Equipment Name</label>
@@ -636,10 +876,18 @@ const Equipments = () => {
                     <input
                       type="number"
                       className="field-input"
-                      min="1"
-                      placeholder="e.g. 8"
+                      min="0"
+                      max="100"
+                      placeholder="Select number of points (e.g. 8)"
                       value={addFormData.checkpoints}
-                      onChange={(e) => setAddFormData({ ...addFormData, checkpoints: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAddFormData((prev) => ({
+                          ...prev,
+                          checkpoints: val,
+                          checkpointList: resizeCheckpointList(prev.checkpointList, val)
+                        }));
+                      }}
                     />
                   </div>
 
@@ -666,13 +914,22 @@ const Equipments = () => {
                     />
                   </div>
                 </div>
+
+                <ChecklistPointsEditor
+                  checkpointList={addFormData.checkpointList}
+                  onChangeList={(updated) => setAddFormData((prev) => ({
+                    ...prev,
+                    checkpoints: updated.length ? String(updated.length) : '',
+                    checkpointList: updated
+                  }))}
+                />
               </div>
 
               <div className="modal-footer">
                 <button
                   type="button"
                   className="btn-modal-close"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => { setIsAddModalOpen(false); setPdfMessage(null); }}
                 >
                   Close
                 </button>
@@ -720,7 +977,7 @@ const Equipments = () => {
       {/* Edit Equipment Modal (Violet Header) */}
       {editingRecord && (
         <div className="modal-overlay">
-          <div className="modal-container">
+          <div className="modal-container" style={{ maxWidth: '720px', width: '95%' }}>
             <div className="modal-header purple">
               <h3 className="modal-title">Edit Equipment</h3>
               <button
@@ -732,7 +989,7 @@ const Equipments = () => {
             </div>
 
             <form onSubmit={handleEditSubmit}>
-              <div className="modal-body">
+              <div className="modal-body" style={{ maxHeight: '72vh', overflowY: 'auto' }}>
                 <div className="modal-form-grid">
                   <div className="form-field">
                     <label className="field-label">Equipment Name</label>
@@ -775,9 +1032,17 @@ const Equipments = () => {
                     <input
                       type="number"
                       className="field-input"
-                      min="1"
+                      min="0"
+                      max="100"
                       value={editFormData.checkpoints}
-                      onChange={(e) => setEditFormData({ ...editFormData, checkpoints: e.target.value })}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEditFormData((prev) => ({
+                          ...prev,
+                          checkpoints: val,
+                          checkpointList: resizeCheckpointList(prev.checkpointList, val)
+                        }));
+                      }}
                     />
                   </div>
 
@@ -803,6 +1068,15 @@ const Equipments = () => {
                     />
                   </div>
                 </div>
+
+                <ChecklistPointsEditor
+                  checkpointList={editFormData.checkpointList}
+                  onChangeList={(updated) => setEditFormData((prev) => ({
+                    ...prev,
+                    checkpoints: updated.length ? String(updated.length) : '',
+                    checkpointList: updated
+                  }))}
+                />
               </div>
 
               <div className="modal-footer">

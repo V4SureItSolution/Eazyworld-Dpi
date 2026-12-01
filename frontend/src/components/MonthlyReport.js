@@ -136,7 +136,6 @@ const MonthlyReport = () => {
     } else if (activeTab === 'tpi-inspection') {
       const rows = filteredTpiRecords.map((r, idx) => ({
         '#': idx + 1,
-        'Sl. No.': r.sl_no || idx + 1,
         'Inspection Date': r.inspection_date || '—',
         'Due Date': r.due_date || '—',
         'Batch No.': r.batch_no || '—',
@@ -329,7 +328,8 @@ const MonthlyReport = () => {
           </div>
           {reportData.summary && (
             <div style={{ display: 'flex', gap: '14px', fontWeight: 700 }}>
-              <span>Total Inspections: {reportData.summary.totalInspections}</span>
+              <span>Checklist Records: {reportData.summary.totalInspections}</span>
+              <span style={{ color: '#7e22ce' }}>TPI Inspection: {filteredTpiRecords.length}</span>
               <span style={{ color: '#15803d' }}>Acceptable: {reportData.summary.acceptableCount}</span>
               <span style={{ color: '#b91c1c' }}>Conditional/Not OK: {(reportData.summary.conditionalCount || 0) + (reportData.summary.notAcceptableCount || 0)}</span>
               <span style={{ color: '#0369a1' }}>Candidates: {reportData.summary.totalCandidates}</span>
@@ -347,7 +347,7 @@ const MonthlyReport = () => {
             </div>
             <div>
               <div className="tpi-stat-val">{reportData.summary.totalInspections}</div>
-              <div className="tpi-stat-label">Checklist Inspections</div>
+              <div className="tpi-stat-label">Checklist Records</div>
             </div>
           </div>
           <div className="tpi-stat-card">
@@ -371,6 +371,15 @@ const MonthlyReport = () => {
             </div>
           </div>
           <div className="tpi-stat-card">
+            <div className="tpi-stat-icon purple">
+              <FileSpreadsheet size={22} />
+            </div>
+            <div>
+              <div className="tpi-stat-val" style={{ color: '#9333ea' }}>{filteredTpiRecords.length}</div>
+              <div className="tpi-stat-label">TPI Inspection</div>
+            </div>
+          </div>
+          <div className="tpi-stat-card">
             <div className="tpi-stat-icon yellow">
               <Users size={22} />
             </div>
@@ -383,13 +392,13 @@ const MonthlyReport = () => {
       )}
 
       {/* View Switcher Tabs (Batch Report Style Button Pills) */}
-      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px' }}>
+      <div className="tpi-tabs-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         <button
           type="button"
           className={`tpi-btn ${activeTab === 'inspections' ? 'tpi-btn-primary' : 'tpi-btn-secondary'}`}
           onClick={() => setActiveTab('inspections')}
         >
-          Equipment Checklists ({filteredInspections.length})
+          Checklist Records ({filteredInspections.length})
         </button>
         <button
           type="button"
@@ -638,7 +647,7 @@ const MonthlyReport = () => {
           <div className="tpi-card-header">
             <h2 className="tpi-card-title">
               <FileSpreadsheet size={20} color="#584bf7" />
-              <span>TPI Inspection Records ({filteredTpiRecords.length})</span>
+              <span>TPI Inspection ({filteredTpiRecords.length})</span>
             </h2>
             <span className="tpi-badge-doc">
               {fromDate || toDate ? `${fromDate || 'Start'} → ${toDate || 'Present'}` : 'All Dates'}
@@ -648,7 +657,7 @@ const MonthlyReport = () => {
             <table className="tpi-check-table" style={{ minWidth: '1200px' }}>
               <thead>
                 <tr>
-                  <th style={{ width: '50px', textAlign: 'center' }}>SL. NO.</th>
+                  <th style={{ width: '50px', textAlign: 'center' }}>#</th>
                   <th>INSP. DATE</th>
                   <th>DUE DATE</th>
                   <th>BATCH NO.</th>
@@ -679,7 +688,7 @@ const MonthlyReport = () => {
                     const isOverdue = rec.due_date && new Date(rec.due_date) < new Date();
                     return (
                       <tr key={rec.id || idx}>
-                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{rec.sl_no || idx + 1}</td>
+                        <td style={{ textAlign: 'center', fontWeight: 600, color: '#6b7280' }}>{idx + 1}</td>
                         <td style={{ whiteSpace: 'nowrap', fontSize: '0.825rem' }}>{rec.inspection_date || '—'}</td>
                         <td style={{ whiteSpace: 'nowrap', fontSize: '0.825rem', color: isOverdue ? '#dc2626' : '#374151', fontWeight: isOverdue ? 700 : 400 }}>
                           {rec.due_date || '—'}

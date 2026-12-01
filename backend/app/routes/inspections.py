@@ -1,8 +1,9 @@
 import json
 import os
+import re
 from flask import jsonify, request
 from app.extensions import db
-from app.models import TpiInspection, TpiInspectionRecord
+from app.models import Equipment, TpiInspection, TpiInspectionRecord
 from . import main
 
 # ==============================================================================
@@ -148,7 +149,28 @@ def get_tpi_templates():
                 TPI_TEMPLATES.update(json.load(f))
         except Exception as e:
             print(f"Notice: Failed to reload master templates: {e}")
-    return jsonify(TPI_TEMPLATES), 200
+
+    combined = dict(TPI_TEMPLATES)
+    # Also include active custom equipments that define custom checkpoints
+    for eq in Equipment.query.filter_by(status="Active").order_by(Equipment.id.asc()).all():
+        eq_dict = eq.to_dict()
+        cp_list = eq_dict.get("checkpointList") or []
+        if not cp_list:
+            continue
+        slug = re.sub(r"[^a-z0-9]+", "_", eq.name.lower()).strip("_") or f"custom_{eq.id}"
+        if slug in combined:
+            slug = f"{slug}_{eq.id}"
+        combined[slug] = {
+            "id": slug,
+            "name": eq.name.title(),
+            "documentTitle": f"Checklist for {eq.name.title()}",
+            "documentNo": eq.code,
+            "revision": "00",
+            "effectiveDate": eq.date or "2026-01-01",
+            "fields": eq_dict.get("fields") or [],
+            "checkpoints": cp_list
+        }
+    return jsonify(combined), 200
 
 @main.route("/api/tpi/inspections", methods=["GET"])
 def get_tpi_inspections():

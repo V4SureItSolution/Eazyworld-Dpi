@@ -1,3 +1,4 @@
+import json
 from app.extensions import db
 
 class Equipment(db.Model):
@@ -9,6 +10,8 @@ class Equipment(db.Model):
     code = db.Column(db.String(100), nullable=False)
     category = db.Column(db.String(100), default="Lifting Equipment")
     checkpoints = db.Column(db.Integer, default=0)
+    checkpoints_json = db.Column(db.Text, default="[]")
+    fields_json = db.Column(db.Text, default="[]")
     status = db.Column(db.String(50), default="Active")
     date = db.Column(db.String(50), default="")
 
@@ -20,6 +23,8 @@ class Equipment(db.Model):
             "code": self.code,
             "category": self.category,
             "checkpoints": self.checkpoints,
+            "checkpointList": json.loads(self.checkpoints_json or "[]"),
+            "fields": json.loads(self.fields_json or "[]"),
             "status": self.status,
             "date": self.date
         }
